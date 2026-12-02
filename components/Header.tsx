@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageProvider";
+import { authService } from "@/services/auth/auth.service";
 import ProfileDrawer from "@/components/navigation/ProfileDrawer";
 import type { ProfileData } from "@/data/profile";
 import { Bell, ShoppingCart } from "lucide-react";
@@ -20,24 +21,24 @@ export default function HomeHeader() {
   const { count: cartCount } = useCustomerPrasadCartCount();
 
   useEffect(() => {
-    const loadProfile = () => {
+    const loadProfile = async () => {
+      try {
+        const apiDetails = await authService.getBasicDetails();
+        if (apiDetails?.name) {
+          setProfileName(apiDetails.name.trim());
+        }
+      } catch (error) {
+        console.error("Failed to load basic details:", error);
+      }
+
       try {
         const storedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
-
-        if (!storedProfile) {
-          setProfileName("");
-          setProfileImage("");
-          return;
+        if (storedProfile) {
+          const parsedProfile = JSON.parse(storedProfile) as Partial<ProfileData>;
+          setProfileImage(parsedProfile.image?.trim() || "");
         }
-
-        const parsedProfile = JSON.parse(storedProfile) as Partial<ProfileData>;
-
-        setProfileName(parsedProfile.name?.trim() || "");
-        setProfileImage(parsedProfile.image?.trim() || "");
-      } catch (error) {
-        console.error("Failed to load profile:", error);
-        setProfileName("");
-        setProfileImage("");
+      } catch {
+        // Ignore
       }
     };
 

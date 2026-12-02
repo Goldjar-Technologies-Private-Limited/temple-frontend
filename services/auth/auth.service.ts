@@ -89,7 +89,35 @@ export const authService = {
     }
   },
 
+  deleteAccount: async (): Promise<{ success: boolean; message?: string }> => {
+    const response = await apiClient<{ success: boolean; message?: string }>(
+      "/api/customer/delete-me",
+      {
+        method: "DELETE",
+      },
+    );
+
+    if (response.success) {
+      authService.removeToken();
+    }
+
+    return response;
+  },
+
   isAuthenticated: (): boolean => {
     return !!authService.getToken();
+  },
+
+  getBasicDetails: async (): Promise<{
+    customerId?: number;
+    loginId?: number;
+    name?: string;
+    phone?: string;
+    email?: string;
+    address?: string | null;
+  }> => {
+    return apiClient("/api/customer/basic-details", {
+      method: "GET",
+    });
   },
 };

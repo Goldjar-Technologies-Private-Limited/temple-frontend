@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Check, Save, Trash2, UserRound } from "lucide-react";
 import { defaultProfile, type ProfileData } from "@/data/profile";
+import { authService } from "@/services/auth/auth.service";
 
 const PROFILE_STORAGE_KEY = "profile-data";
 
@@ -31,31 +32,55 @@ export default function EditProfilePage() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
-  // LOAD SAVED PROFILE
+  // LOAD SAVED PROFILE + API BASIC DETAILS
   useEffect(() => {
-    try {
-      const storedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
+    let active = true;
 
-      if (storedProfile) {
-        const parsed = JSON.parse(storedProfile) as Partial<ProfileData>;
+    const loadProfile = async () => {
+      let baseProfile: ProfileData = { ...defaultProfile };
 
-        const loadedProfile: ProfileData = {
-          name: typeof parsed.name === "string" ? parsed.name : "",
-          phone: cleanPhone(parsed.phone),
-          email: typeof parsed.email === "string" ? parsed.email : "",
-          city: typeof parsed.city === "string" ? parsed.city : "",
-          image: typeof parsed.image === "string" ? parsed.image : "",
-        };
-
-        setProfile(loadedProfile);
-        setOriginalProfile(loadedProfile);
+      try {
+        const storedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (storedProfile) {
+          const parsed = JSON.parse(storedProfile) as Partial<ProfileData>;
+          baseProfile = {
+            name: typeof parsed.name === "string" ? parsed.name : "",
+            phone: cleanPhone(parsed.phone),
+            email: typeof parsed.email === "string" ? parsed.email : "",
+            city: typeof parsed.city === "string" ? parsed.city : "",
+            image: typeof parsed.image === "string" ? parsed.image : "",
+          };
+        }
+      } catch (err) {
+        console.error("Failed to load local profile:", err);
       }
-    } catch (err) {
-      console.error("Failed to load profile:", err);
-      setError("Unable to load your saved profile.");
-    } finally {
-      setIsLoaded(true);
-    }
+
+      try {
+        const apiDetails = await authService.getBasicDetails();
+        if (active && apiDetails) {
+          baseProfile = {
+            name: apiDetails.name || "",
+            phone: cleanPhone(apiDetails.phone),
+            email: apiDetails.email || "",
+            city: apiDetails.address || "",
+            image: baseProfile.image,
+          };
+        }
+      } catch (err) {
+        console.error("Failed to fetch basic details:", err);
+      }
+
+      if (active) {
+        setProfile(baseProfile);
+        setOriginalProfile(baseProfile);
+        setIsLoaded(true);
+      }
+    };
+
+    loadProfile();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // CHECK CHANGES

@@ -138,12 +138,16 @@ export default function EventDetailsPage() {
         <section className="relative overflow-hidden rounded-[24px] border border-[#ead8bd] bg-[#4d2119] shadow-[0_20px_60px_rgba(90,48,25,0.14)] sm:rounded-[32px] lg:rounded-[36px]">
           <div className="relative min-h-[420px] w-full sm:min-h-[500px] lg:min-h-[560px]">
             <Image
-              src={apiEvent.imageUrl || "/images/janmashtami2.jpg"}
+              src={apiEvent.imageUrl || "/images/fallback.png"}
               alt={apiEvent.title}
               fill
               priority
               quality={95}
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 1280px"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = "/images/fallback.png";
+              }}
               style={{
                 objectPosition: "center 35%",
               }}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { facilities } from "@/data/facilities";
 import { useRouter } from "next/navigation";
 
@@ -155,24 +156,33 @@ export default function TempleInformationPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-5">
-            {facilities.map((facility) => (
-              <div
-                key={facility.title}
-                className="group rounded-[16px] border border-[#eadfce] bg-[#fffdf9] p-3 shadow-[0_5px_18px_rgba(74,42,16,0.04)] transition-all sm:p-4 lg:min-h-[155px] lg:p-5 lg:hover:-translate-y-1 lg:hover:border-[#d8bd89] lg:hover:shadow-[0_12px_30px_rgba(74,42,16,0.08)]"
-              >
-                <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#fff0d9] text-[#a71919] lg:h-11 lg:w-11">
-                  <SmallIcon name={facility.icon} />
-                </div>
+            {facilities.map((facility) => {
+              const href = facility.title.toLowerCase().includes("darshan")
+                ? "/darshan-timings"
+                : facility.title.toLowerCase().includes("prasadam")
+                  ? "/prasadam"
+                  : "/seva-donation";
 
-                <h3 className="mt-3 text-[12px] font-bold text-[#4d433a] lg:text-sm">
-                  {facility.title}
-                </h3>
+              return (
+                <Link
+                  key={facility.title}
+                  href={href}
+                  className="group block rounded-[16px] border border-[#eadfce] bg-[#fffdf9] p-3 shadow-[0_5px_18px_rgba(74,42,16,0.04)] transition-all sm:p-4 lg:min-h-[155px] lg:p-5 lg:hover:-translate-y-1 lg:hover:border-[#d8bd89] lg:hover:shadow-[0_12px_30px_rgba(74,42,16,0.08)]"
+                >
+                  <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#fff0d9] text-[#a71919] lg:h-11 lg:w-11">
+                    <SmallIcon name={facility.icon} />
+                  </div>
 
-                <p className="mt-1 text-[9px] leading-4 text-[#918478] sm:text-[10px] lg:text-[11px] lg:leading-5">
-                  {facility.description}
-                </p>
-              </div>
-            ))}
+                  <h3 className="mt-3 text-[12px] font-bold text-[#4d433a] lg:text-sm">
+                    {facility.title}
+                  </h3>
+
+                  <p className="mt-1 text-[9px] leading-4 text-[#918478] sm:text-[10px] lg:text-[11px] lg:leading-5">
+                    {facility.description}
+                  </p>
+                </Link>
+              );
+            })}
           </div>
         </section>
 

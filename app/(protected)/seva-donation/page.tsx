@@ -5,11 +5,8 @@ import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageProvider";
 import { useSevas } from "@/hooks/temple/seva/useSeva";
 import PullToRefresh from "@/components/PullToRefresh";
+import TempleLoader from "@/components/common/TempleLoader";
 
-import {
-  SEVA_CATEGORIES as fallbackCategories,
-  SEVA_LIST as fallbackSevas,
-} from "@/data/seva";
 
 export default function SevaDonation() {
   const router = useRouter();
@@ -34,46 +31,28 @@ export default function SevaDonation() {
         ...apiCategories.map((c) => ({ id: c, label: c })),
       ];
     }
-    return fallbackCategories.map((c) => ({
-      id: c.id,
-      label: t(c.label),
-    }));
-  }, [apiCategories, t]);
+    return [{ id: "all", label: "All" }];
+  }, [apiCategories]);
 
-  // Display items: use API data if available, otherwise graceful fallback
+  // Display items: use API data
   const displaySevas = useMemo(() => {
-    if (apiSevas && apiSevas.length > 0) {
-      let filtered = apiSevas;
-      if (selectedCategory !== "all") {
-        const lowerCat = selectedCategory.toLowerCase();
-        filtered = apiSevas.filter((s) => {
-          if (lowerCat === "popular") return s.isPopular;
-          return s.category?.toLowerCase() === lowerCat;
-        });
-      }
-      return filtered.map((s) => ({
-        id: String(s.id),
-        title: s.name,
-        subtitle: s.subTitle,
-        image: s.imageUrl || "/images/go-seva.jpg",
-        route: `/seva-donation/seva/${s.id}`,
-      }));
+    if (!apiSevas || apiSevas.length === 0) return [];
+    let filtered = apiSevas;
+    if (selectedCategory !== "all") {
+      const lowerCat = selectedCategory.toLowerCase();
+      filtered = apiSevas.filter((s) => {
+        if (lowerCat === "popular") return s.isPopular;
+        return s.category?.toLowerCase() === lowerCat;
+      });
     }
-
-    // Fallback static list
-    const filtered =
-      selectedCategory === "all"
-        ? fallbackSevas
-        : fallbackSevas.filter((s) => s.category === selectedCategory);
-
     return filtered.map((s) => ({
-      id: s.id,
-      title: t(s.titleKey),
-      subtitle: t(s.subtitleKey),
-      image: s.image,
-      route: s.route,
+      id: String(s.id),
+      title: s.name,
+      subtitle: s.subTitle,
+      image: s.imageUrl || "/images/fallback.png",
+      route: `/seva-donation/seva/${s.id}`,
     }));
-  }, [apiSevas, selectedCategory, t]);
+  }, [apiSevas, selectedCategory]);
 
   return (
     <PullToRefresh
@@ -110,22 +89,9 @@ export default function SevaDonation() {
             })}
           </section>
 
-          {/* SKELETON LOADING STATE */}
+          {/* LOADING STATE */}
           {isLoading && displaySevas.length === 0 && (
-            <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:gap-5">
-              {[1, 2, 3, 4].map((n) => (
-                <div
-                  key={n}
-                  className="flex min-h-[84px] w-full items-center rounded-[13px] border border-[#eadfd2] bg-[#fffdf9] p-2 sm:min-h-[100px] sm:p-3"
-                >
-                  <div className="h-[76px] w-[76px] shrink-0 rounded-xl bg-gray-200 animate-pulse sm:h-[100px] sm:w-[100px]" />
-                  <div className="ml-3 flex-1 space-y-2">
-                    <div className="h-4 w-3/4 rounded bg-gray-200 animate-pulse" />
-                    <div className="h-3 w-1/2 rounded bg-gray-200 animate-pulse" />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <TempleLoader message="Loading Seva..." />
           )}
 
           {/* ADAPTIVE CARD GRID */}
@@ -144,9 +110,13 @@ export default function SevaDonation() {
                   {/* IMAGE */}
                   <div className="relative flex aspect-square h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl sm:h-[100px] sm:w-[100px] lg:h-[120px] lg:w-[120px]">
                     <img
-                      src={seva.image}
+                      src={seva.image || "/images/fallback.png"}
                       alt={seva.title}
                       loading="lazy"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/images/fallback.png";
+                      }}
                       className="h-full w-full rounded-lg object-cover object-center"
                     />
                   </div>

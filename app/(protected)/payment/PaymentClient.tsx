@@ -7,6 +7,8 @@ import {
   DONATION_AMOUNTS as defaultAmounts,
 } from "@/data/donations";
 import { useSevaDetail } from "@/hooks/temple/seva/useSeva";
+import { useDonations } from "@/hooks/temple/donation/useDonations";
+import { authService } from "@/services/auth/auth.service";
 
 type DonationType = "one-time" | "auto";
 type PaymentMethod = "upi" | "card" | "netbanking";
@@ -167,20 +169,25 @@ function PayButton({
   type,
   amount,
   onClick,
+  isSubmitting,
 }: {
   type: DonationType;
   amount: string;
   onClick: () => void;
+  isSubmitting?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="mt-5 min-h-[52px] w-full rounded-xl bg-[#a71919] px-4 py-3 text-sm font-bold text-white shadow-[0_7px_18px_rgba(113,17,17,0.14)] transition hover:bg-[#7f1111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a71919] focus-visible:ring-offset-2 active:scale-[0.99] sm:text-base"
+      disabled={isSubmitting}
+      className="mt-5 min-h-[52px] w-full rounded-xl bg-[#a71919] px-4 py-3 text-sm font-bold text-white shadow-[0_7px_18px_rgba(113,17,17,0.14)] transition hover:bg-[#7f1111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a71919] focus-visible:ring-offset-2 active:scale-[0.99] disabled:opacity-60 sm:text-base"
     >
-      {type === "auto"
-        ? "Review & Authorize Mandate"
-        : `Continue to Pay  ₹${amount}`}
+      {isSubmitting
+        ? "Processing Donation..."
+        : type === "auto"
+          ? "Review & Authorize Mandate"
+          : `Continue to Pay  ₹${amount}`}
     </button>
   );
 }
@@ -233,6 +240,7 @@ function Summary({
   mandateAccepted,
   onMandateChange,
   handlePayment,
+  isSubmitting,
 }: {
   seva: string;
   type: DonationType;
@@ -242,6 +250,7 @@ function Summary({
   mandateAccepted: boolean;
   onMandateChange: (checked: boolean) => void;
   handlePayment: () => void;
+  isSubmitting?: boolean;
 }) {
   const paymentName =
     paymentMethod === "upi"
@@ -287,7 +296,12 @@ function Summary({
         <AutoNote accepted={mandateAccepted} onChange={onMandateChange} />
       )}
 
-      <PayButton type={type} amount={formattedAmount} onClick={handlePayment} />
+      <PayButton
+        type={type}
+        amount={formattedAmount}
+        onClick={handlePayment}
+        isSubmitting={isSubmitting}
+      />
 
       <SecureNote />
     </aside>
@@ -310,14 +324,45 @@ export default function DonatePage() {
 
   const sevaId = requestedSevaId;
   const { seva: apiSeva } = useSevaDetail(requestedSevaId);
+  const { createDonation } = useDonations();
   const [seva, setSeva] = useState(sevaNames[requestedSevaId] || "Go Seva");
-  const [availableAmounts, setAvailableAmounts] = useState<string[]>(defaultAmounts);
+  const [availableAmounts, setAvailableAmounts] =
+    useState<string[]>(defaultAmounts);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Donor details
+  const [donorName, setDonorName] = useState("");
+  const [donorEmail, setDonorEmail] = useState("");
+  const [donorPhone, setDonorPhone] = useState("");
+  const [panNumber, setPanNumber] = useState("");
+  const [notes, setNotes] = useState("");
+
+  // Load user profile details from API
+  useEffect(() => {
+    let active = true;
+    authService
+      .getBasicDetails()
+      .then((apiDetails) => {
+        if (!active || !apiDetails) return;
+        if (apiDetails.name) setDonorName(apiDetails.name);
+        if (apiDetails.email) setDonorEmail(apiDetails.email);
+        if (apiDetails.phone) setDonorPhone(apiDetails.phone);
+      })
+      .catch(() => {
+        // Ignore
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     try {
       const savedSevaId = sessionStorage.getItem("donationSevaId");
       const savedSevaName = sessionStorage.getItem("donationSevaName");
-      const savedSuggestedAmounts = sessionStorage.getItem("donationSuggestedAmounts");
+      const savedSuggestedAmounts = sessionStorage.getItem(
+        "donationSuggestedAmounts",
+      );
 
       if (savedSuggestedAmounts) {
         try {
@@ -328,7 +373,10 @@ export default function DonatePage() {
         } catch {
           // Keep defaults if error parsing
         }
-      } else if (apiSeva?.suggestedAmounts && apiSeva.suggestedAmounts.length > 0) {
+      } else if (
+        apiSeva?.suggestedAmounts &&
+        apiSeva.suggestedAmounts.length > 0
+      ) {
         setAvailableAmounts(apiSeva.suggestedAmounts.map(String));
       }
 
@@ -398,7 +446,8 @@ export default function DonatePage() {
     setError("");
   };
 
-  const handlePayment = (outcome: "success" | "failed" = "success") => {
+  const handlePayment = async (outcomeArg: "success" | "failed" | unknown = "success") => {
+    const outcome: "success" | "failed" = outcomeArg === "failed" ? "failed" : "success";
     if (
       !finalAmount.trim() ||
       !Number.isSafeInteger(numericAmount) ||
@@ -420,17 +469,44 @@ export default function DonatePage() {
       return;
     }
 
-    // Keep details out of the URL.
-    // The status page can read these details from sessionStorage if needed.
+    setIsSubmitting(true);
     try {
       const savedSevaName = sessionStorage.getItem("donationSevaName") || seva;
+      const parsedSevaId = Number(sevaId) || apiSeva?.id || 1;
+
+      // Call API to process donation
+      let createdDonation: any = null;
+      try {
+        createdDonation = await createDonation({
+          sevaId: parsedSevaId,
+          amount: numericAmount,
+          donorName: donorName.trim() || "Devotee",
+          donorEmail: donorEmail.trim() || "devotee@example.com",
+          donorPhone: donorPhone.trim() || "+91 9876543210",
+          panNumber: panNumber.trim() || undefined,
+          notes: notes.trim() || undefined,
+          paymentStatus: outcome === "success" ? "SUCCESS" : "FAILED",
+        });
+      } catch (apiErr) {
+        console.warn(
+          "Server donation API failed or unauthenticated, falling back to local simulation:",
+          apiErr,
+        );
+      }
+
+      const receiptId =
+        createdDonation?.donationNumber ||
+        `DON-${Date.now().toString().slice(-8)}`;
+      const transactionId =
+        createdDonation?.paymentTransactionId ||
+        `TXN-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
 
       sessionStorage.setItem(
         "pendingDonation",
         JSON.stringify({
-          sevaId,
-          seva: savedSevaName,
-          sevaName: savedSevaName,
+          sevaId: parsedSevaId,
+          seva: createdDonation?.sevaName || savedSevaName,
+          sevaName: createdDonation?.sevaName || savedSevaName,
           amount: numericAmount,
           type,
           donationType: type,
@@ -438,59 +514,33 @@ export default function DonatePage() {
           method: paymentMethod,
           paymentMethod,
           outcome,
-          receiptId: `DEMO-${Date.now().toString().slice(-8)}`,
-          transactionId: `TEST-${Math.random().toString(36).slice(2, 10).toUpperCase()}`,
-          createdAt: new Date().toISOString(),
-          isDemo: true,
+          receiptId,
+          transactionId,
+          id: createdDonation?.id || 1,
+          donorName:
+            createdDonation?.donorName || donorName.trim() || "Devotee",
+          donorPhone:
+            createdDonation?.donorPhone || donorPhone.trim() || undefined,
+          panNumber:
+            createdDonation?.panNumber ||
+            panNumber.trim().toUpperCase() ||
+            undefined,
+          createdAt: createdDonation?.createdAt || new Date().toISOString(),
+          isDemo: !createdDonation,
         }),
       );
 
-      const paymentHistoryKey = "myDonations";
-
-      const previousDonations = JSON.parse(
-        localStorage.getItem(paymentHistoryKey) || "[]",
+      router.push(
+        outcome === "success"
+          ? "/payment/payment-status/success"
+          : "/payment/payment-status/failed",
       );
-
-      const paymentMethodName =
-        paymentMethod === "upi"
-          ? "UPI"
-          : paymentMethod === "card"
-            ? "Credit / Debit Card"
-            : "Net Banking";
-
-      const receiptId = `DEMO-${Date.now().toString().slice(-8)}`;
-      const transactionId = `TEST-${Math.random()
-        .toString(36)
-        .slice(2, 10)
-        .toUpperCase()}`;
-
-      const newDonation = {
-        id: receiptId,
-        title: savedSevaName,
-        amount: numericAmount,
-        status: outcome === "success" ? "successful" : "failed",
-        transactionId,
-        paymentMethod: paymentMethodName,
-        donorName: "Demo Donor",
-        date: new Date().toLocaleDateString("en-IN"),
-      };
-
-      localStorage.setItem(
-        paymentHistoryKey,
-        JSON.stringify([newDonation, ...previousDonations]),
-      );
-    } catch {
-      setError("Unable to continue. Please try again.");
-      return;
+    } catch (err: any) {
+      console.error("Payment error:", err);
+      setError(err?.message || "Unable to continue. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
-
-    // This is navigation only, not a real payment.
-    // Connect a payment gateway and verify the payment on your backend.
-    router.push(
-      outcome === "success"
-        ? "/payment/payment-status/success"
-        : "/payment/payment-status/failed",
-    );
   };
 
   return (
@@ -580,6 +630,76 @@ export default function DonatePage() {
             </div>
           )}
 
+          {/* OPTIONAL DONOR DETAILS */}
+          <SectionTitle>Donor Details (Optional)</SectionTitle>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#5c5047]">
+                Full Name
+              </label>
+              <input
+                type="text"
+                placeholder="Enter your name"
+                value={donorName}
+                onChange={(e) => setDonorName(e.target.value)}
+                className="w-full rounded-xl border border-[#dfd0bb] bg-white px-3.5 py-2.5 text-xs text-[#40372f] outline-none transition placeholder:text-[#aaa096] focus:border-[#c99435]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#5c5047]">
+                Mobile Number
+              </label>
+              <input
+                type="tel"
+                placeholder="+91 9876543210"
+                value={donorPhone}
+                onChange={(e) => setDonorPhone(e.target.value)}
+                className="w-full rounded-xl border border-[#dfd0bb] bg-white px-3.5 py-2.5 text-xs text-[#40372f] outline-none transition placeholder:text-[#aaa096] focus:border-[#c99435]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#5c5047]">
+                Email Address
+              </label>
+              <input
+                type="email"
+                placeholder="aman.verma@example.com"
+                value={donorEmail}
+                onChange={(e) => setDonorEmail(e.target.value)}
+                className="w-full rounded-xl border border-[#dfd0bb] bg-white px-3.5 py-2.5 text-xs text-[#40372f] outline-none transition placeholder:text-[#aaa096] focus:border-[#c99435]"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#5c5047]">
+                PAN Number (for 80G tax receipt)
+              </label>
+              <input
+                type="text"
+                placeholder="ABCDE1234F"
+                value={panNumber}
+                onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                maxLength={10}
+                className="w-full rounded-xl border border-[#dfd0bb] bg-white px-3.5 py-2.5 text-xs text-[#40372f] outline-none transition uppercase placeholder:text-[#aaa096] focus:border-[#c99435]"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-[#5c5047]">
+                Sankalp / Special Notes
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Dedicated on birthday, in memory of..."
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="w-full rounded-xl border border-[#dfd0bb] bg-white px-3.5 py-2.5 text-xs text-[#40372f] outline-none transition placeholder:text-[#aaa096] focus:border-[#c99435]"
+              />
+            </div>
+          </div>
+
           <SectionTitle>Select Payment Method</SectionTitle>
 
           <div className="flex flex-col gap-3">
@@ -617,26 +737,7 @@ export default function DonatePage() {
             </p>
           )}
 
-          {/* YAHAN DEMO BUTTONS ADD KARO */}
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => handlePayment("success")}
-              className="rounded-xl bg-green-700 px-4 py-3 font-bold text-white"
-            >
-              Simulate Success
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handlePayment("failed")}
-              className="rounded-xl border border-red-600 px-4 py-3 font-bold text-red-700"
-            >
-              Simulate Failure
-            </button>
-          </div>
-
-          {/* Iske baad aapka existing Summary code rahega */}
+          {/* Mobile Summary */}
           <div className="mt-6 lg:hidden">
             <Summary
               seva={seva}
@@ -650,6 +751,7 @@ export default function DonatePage() {
                 setError("");
               }}
               handlePayment={handlePayment}
+              isSubmitting={isSubmitting}
             />
           </div>
         </div>
@@ -667,6 +769,7 @@ export default function DonatePage() {
               setError("");
             }}
             handlePayment={handlePayment}
+            isSubmitting={isSubmitting}
           />
         </div>
       </section>

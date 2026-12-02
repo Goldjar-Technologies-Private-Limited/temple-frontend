@@ -292,6 +292,10 @@ export default function PrasadamPage() {
                         alt={product.name}
                         loading="lazy"
                         decoding="async"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = "/images/fallback.png";
+                        }}
                         className="absolute inset-0 block !h-full !w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none"
                       />
                     ) : (

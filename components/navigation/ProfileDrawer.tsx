@@ -48,25 +48,39 @@ const handleClose = useCallback(() => {
   // =========================================================
 
   useEffect(() => {
-    try {
-      const savedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
-
-      if (!savedProfile) {
-        setProfile(defaultProfile);
-        return;
+    let active = true;
+    const load = async () => {
+      let nextProfile = { ...defaultProfile };
+      try {
+        const savedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
+        if (savedProfile) {
+          nextProfile = { ...nextProfile, ...(JSON.parse(savedProfile) as Partial<ProfileData>) };
+        }
+      } catch {
+        // Ignore
       }
 
-      const parsedProfile = JSON.parse(savedProfile) as Partial<ProfileData>;
+      try {
+        const apiDetails = await authService.getBasicDetails();
+        if (active && apiDetails) {
+          nextProfile = {
+            ...nextProfile,
+            name: apiDetails.name || nextProfile.name,
+            phone: apiDetails.phone || nextProfile.phone,
+            email: apiDetails.email || nextProfile.email,
+            city: apiDetails.address || nextProfile.city,
+          };
+        }
+      } catch {
+        // Ignore
+      }
 
-      setProfile({
-        ...defaultProfile,
-        ...parsedProfile,
-      });
-    } catch (error) {
-      console.error("Failed to load profile:", error);
-
-      setProfile(defaultProfile);
-    }
+      if (active) setProfile(nextProfile);
+    };
+    load();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // =========================================================

@@ -20,7 +20,6 @@ import HomeHeader from "@/components/Header";
 import ProfileDrawer from "@/components/navigation/ProfileDrawer";
 import { useDarshanTimings } from "@/hooks/temple/darshan-timings/useDarshanTimings";
 import { parseTimeParts } from "@/utils/time";
-import { DARSHAN_SCHEDULE } from "@/data/darshan";
 import {
   ACTION_ITEMS,
   type DashboardActionItem as ActionItem,
@@ -71,7 +70,7 @@ function resolveActiveOrNextDarshan(
       title: "Mangala",
       hour: 5,
       minute: 30,
-      image: "/images/mangala.jpg",
+      image: "/images/fallback.png",
     };
   }
 
@@ -186,19 +185,13 @@ export default function Dashboard() {
           minute: startParts.minute,
           endHour: endParts?.hour,
           endMinute: endParts?.minute,
-          image: item.imageUrl || "/images/mangala.jpg",
+          image: item.imageUrl || "/images/fallback.png",
         };
       });
     }
 
-    // Fallback to static schedule if API returns empty or fails
-    return DARSHAN_SCHEDULE.map((item) => ({
-      title: t(item.nameKey),
-      hour: item.hour,
-      minute: item.minute,
-      image: item.image,
-    }));
-  }, [apiDarshanData, t]);
+    return [];
+  }, [apiDarshanData]);
 
   /* =======================================================
      LIVE CLOCK
@@ -298,8 +291,12 @@ export default function Dashboard() {
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
             <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[#d8bd83] bg-[#fff8e9] p-[3px] shadow-[0_3px_10px_rgba(100,60,10,0.10)] sm:h-14 sm:w-14 md:h-16 md:w-16 lg:h-[72px] lg:w-[72px] xl:h-[78px] xl:w-[78px]">
               <img
-                src={activeOrNextDarshan.image}
+                src={activeOrNextDarshan.image || "/images/fallback.png"}
                 alt={activeOrNextDarshan.title}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = "/images/fallback.png";
+                }}
                 className="h-full w-full rounded-full object-cover object-center"
               />
             </div>

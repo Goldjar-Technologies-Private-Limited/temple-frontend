@@ -14,8 +14,8 @@ export type DashboardActionItem = {
     | "grid"
     | "darshan"
     | "event"
-    |"more"
-    |"watch";
+    | "more"
+    | "watch";
   labels: [TranslationKey, TranslationKey?];
   route?: string;
 };

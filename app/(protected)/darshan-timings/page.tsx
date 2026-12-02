@@ -127,9 +127,13 @@ function DarshanImage({ src, alt }: { src: string; alt: string }) {
   return (
     <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-[#eadcc5] bg-[#fffaf0] sm:h-16 sm:w-16">
       <img
-        src={src}
+        src={src || "/images/fallback.png"}
         alt={alt}
         loading="lazy"
+        onError={(e) => {
+          e.currentTarget.onerror = null;
+          e.currentTarget.src = "/images/fallback.png";
+        }}
         className="absolute inset-0 h-full w-full object-cover object-center"
       />
     </div>
@@ -167,7 +171,7 @@ export default function DarshanTimings() {
           minute: startParts.minute,
           endHour: endParts?.hour,
           endMinute: endParts?.minute,
-          image: item.imageUrl || "/images/mangala.jpg",
+          image: item.imageUrl || "/images/fallback.png",
         };
       });
     }

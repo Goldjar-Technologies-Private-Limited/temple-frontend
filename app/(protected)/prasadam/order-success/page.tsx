@@ -168,17 +168,15 @@ export default function OrderSuccessPage() {
                       className="flex items-center gap-3 border-b border-[#f0e4d3] pb-3 last:border-0 last:pb-0"
                     >
                       <div className="relative h-[58px] w-[58px] shrink-0 overflow-hidden rounded-xl border border-[#eadbc5] bg-white">
-                        {item.imageUrl ? (
-                          <img
-                            src={item.imageUrl}
-                            alt={item.prasadName}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-xs font-bold text-[#8b1e1e]">
-                            🙏
-                          </div>
-                        )}
+                        <img
+                          src={item.imageUrl || "/images/fallback.png"}
+                          alt={item.prasadName}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = "/images/fallback.png";
+                          }}
+                          className="h-full w-full object-cover"
+                        />
                       </div>
 
                       <div className="min-w-0 flex-1">

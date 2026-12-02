@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import CommonHeader from "@/components/layout/CommonHeader";
 import MainNavigation from "@/components/navigation/MainNavigation";
 import { authService } from "@/services/auth/auth.service";
+import TempleLoader from "@/components/common/TempleLoader";
 
 export default function ProtectedLayoutClient({
   children,
@@ -25,11 +26,7 @@ export default function ProtectedLayoutClient({
   }, [pathname, router]);
 
   if (isAuthorized === null || !isAuthorized) {
-    return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-[#fffaf1]">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#b42318] border-t-transparent" />
-      </div>
-    );
+    return <TempleLoader fullScreen />;
   }
 
   const shouldShowHeader = pathname !== "/dashboard" && pathname !== "/reels";

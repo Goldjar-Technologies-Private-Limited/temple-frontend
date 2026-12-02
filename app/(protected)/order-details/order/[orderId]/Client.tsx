@@ -201,17 +201,15 @@ export default function OrderDetailsPage() {
                   >
                     {/* PRODUCT IMAGE */}
                     <div className="relative flex aspect-square h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl sm:h-24 sm:w-24 bg-white border border-[#eadbc5]">
-                      {item.imageUrl ? (
-                        <img
-                          src={item.imageUrl}
-                          alt={item.prasadName}
-                          className="h-full w-full rounded-lg object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-[#8b1e1e]">
-                          <Package size={28} />
-                        </div>
-                      )}
+                      <img
+                        src={item.imageUrl || "/images/fallback.png"}
+                        alt={item.prasadName}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = "/images/fallback.png";
+                        }}
+                        className="h-full w-full rounded-lg object-cover"
+                      />
                     </div>
 
                     {/* PRODUCT DETAILS */}

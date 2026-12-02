@@ -78,9 +78,13 @@ function EventCard({
         "
       >
         <img
-          src={event.image}
+          src={event.image || "/images/fallback.png"}
           alt={displayTitle}
           loading="lazy"
+          onError={(e) => {
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = "/images/fallback.png";
+          }}
           className="
             block h-full w-full object-cover
             transition-transform duration-500
@@ -279,7 +283,7 @@ export default function Events() {
         id: evt.id,
         title: evt.title,
         dateDisplay: formatDateDisplay(evt.date),
-        image: evt.imageUrl || "/images/janmashtami.jpg",
+        image: evt.imageUrl || "/images/fallback.png",
       }));
     }
 
@@ -330,7 +334,7 @@ export default function Events() {
             </span>
 
             <h1 className="mt-2 text-2xl font-bold leading-tight text-[#641010] sm:text-3xl md:text-4xl">
-              {t("upcoming")}
+              {tab === "past" ? "Past Events" : t("upcoming")}
             </h1>
 
             <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#8a8077] sm:text-sm">

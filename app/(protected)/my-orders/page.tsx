@@ -5,13 +5,16 @@ import { useRouter } from "next/navigation";
 import { Package, ChevronRight, HelpCircle } from "lucide-react";
 import { usePrasadOrders } from "@/hooks/temple/order/useOrders";
 import PullToRefresh from "@/components/PullToRefresh";
+import TempleLoader from "@/components/common/TempleLoader";
 
 type FilterType = "All" | "PENDING" | "CONFIRMED" | "PROCESSING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
 
 const FILTERS: { label: string; value: FilterType }[] = [
   { label: "All", value: "All" },
   { label: "Pending", value: "PENDING" },
+  { label: "Confirmed", value: "CONFIRMED" },
   { label: "Processing", value: "PROCESSING" },
+  { label: "Shipped", value: "SHIPPED" },
   { label: "Delivered", value: "DELIVERED" },
   { label: "Cancelled", value: "CANCELLED" },
 ];
@@ -65,24 +68,7 @@ export default function MyOrdersPage() {
   };
 
   if (isLoading && orders.length === 0) {
-    return (
-      <main className="min-h-screen bg-[#fffaf5]">
-        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-          <div className="animate-pulse">
-            <div className="mb-6 flex gap-2 overflow-hidden">
-              <div className="h-10 w-24 rounded-full bg-gray-200" />
-              <div className="h-10 w-28 rounded-full bg-gray-200" />
-              <div className="h-10 w-28 rounded-full bg-gray-200" />
-            </div>
-
-            <div className="space-y-4">
-              <div className="h-40 rounded-2xl bg-gray-200" />
-              <div className="h-40 rounded-2xl bg-gray-200" />
-            </div>
-          </div>
-        </div>
-      </main>
-    );
+    return <TempleLoader fullScreen message="Loading your orders..." />;
   }
 
   return (
@@ -246,18 +232,32 @@ export default function MyOrdersPage() {
           )}
 
           {/* HELP */}
-          <div className="mt-8 overflow-hidden rounded-2xl border border-[#ead8c8] bg-white shadow-sm">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => router.push("/help")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                router.push("/help");
+              }
+            }}
+            className="mt-8 cursor-pointer overflow-hidden rounded-2xl border border-[#ead8c8] bg-white shadow-sm transition hover:border-[#d3b394] hover:shadow-md"
+          >
             <div className="p-5 sm:p-6">
-              <div className="flex items-start gap-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#fff1e5] text-[#8b1e1e]">
-                  <HelpCircle size={20} />
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#fff1e5] text-[#8b1e1e]">
+                    <HelpCircle size={20} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-[#5e1919]">Need Help?</h3>
+                    <p className="mt-1 text-sm leading-6 text-gray-500">
+                      If you have any questions about your Prasadam order, please contact our Haveli support team.
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-[#5e1919]">Need Help?</h3>
-                  <p className="mt-1 text-sm leading-6 text-gray-500">
-                    If you have any questions about your Prasadam order, please contact our Haveli support team.
-                  </p>
-                </div>
+                <ChevronRight className="h-5 w-5 shrink-0 text-gray-400" />
               </div>
             </div>
           </div>

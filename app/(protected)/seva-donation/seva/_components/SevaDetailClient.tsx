@@ -7,11 +7,6 @@ import { useLanguage } from "@/contexts/LanguageProvider";
 import { useSevaDetail } from "@/hooks/temple/seva/useSeva";
 import PullToRefresh from "@/components/PullToRefresh";
 
-import {
-  SEVA_DETAILS_DATA as fallbackSevaData,
-  SEVA_DONATION_AMOUNTS as fallbackDonationAmounts,
-} from "@/data/seva";
-
 const formatAmount = (amount: number) =>
   new Intl.NumberFormat("en-IN", {
     maximumFractionDigits: 0,
@@ -29,24 +24,20 @@ export default function SevaDetail() {
 
   const { seva: apiSeva, refetch } = useSevaDetail(id);
 
-  const fallbackSeva = fallbackSevaData[id] ?? fallbackSevaData["go-seva"];
-
-  // Resolved dynamic values (matching API fields or fallback)
-  const title = apiSeva ? apiSeva.name : t(fallbackSeva.titleKey);
-  const subtitle = apiSeva ? apiSeva.subTitle : t(fallbackSeva.subtitleKey);
-  const description = apiSeva
-    ? apiSeva.description
-    : t(fallbackSeva.descriptionKey);
-  const imageUrl = apiSeva?.imageUrl || fallbackSeva.image;
+  // Resolved dynamic values from API
+  const title = apiSeva?.name || "";
+  const subtitle = apiSeva?.subTitle || "";
+  const description = apiSeva?.description || "";
+  const imageUrl = apiSeva?.imageUrl || "/images/fallback.png";
 
   // Resolved donation amount choices
-  const donationAmounts =
+  const donationAmounts: { label: string; value: number }[] =
     apiSeva?.suggestedAmounts && apiSeva.suggestedAmounts.length > 0
       ? apiSeva.suggestedAmounts.map((amt) => ({
           label: `₹${amt.toLocaleString("en-IN")}`,
           value: amt,
         }))
-      : fallbackDonationAmounts;
+      : [];
 
   const [selectedAmount, setSelectedAmount] = useState<number | null>(501);
   const [customAmount, setCustomAmount] = useState("");
@@ -123,8 +114,12 @@ export default function SevaDetail() {
             <div className="w-full min-w-0">
               <div className="group relative isolate w-full min-w-0 overflow-hidden rounded-[14px] border border-[#eadbc5] bg-[#eadbc5] shadow-[0_8px_30px_rgba(80,40,10,0.07)] sm:rounded-[18px] xl:rounded-[22px]">
                 <img
-                  src={imageUrl}
+                  src={imageUrl || "/images/fallback.png"}
                   alt={title}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = "/images/fallback.png";
+                  }}
                   className="block h-auto w-full max-w-full aspect-[16/10] object-cover object-center transition-transform duration-500 group-hover:scale-[1.02] sm:aspect-[16/9] xl:aspect-[4/3]"
                 />
                 <div

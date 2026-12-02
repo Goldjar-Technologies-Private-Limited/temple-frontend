@@ -93,9 +93,7 @@ function RegisterPage() {
         sessionStorage.setItem("otpSessionId", initiateRes.sessionId);
       }
 
-      router.push(
-        `/otp?mobile=${encodeURIComponent(cleanedMobile)}&mode=register`,
-      );
+      router.push("/otp");
     } catch (err: any) {
       console.error("Registration error:", err);
       const errorMsg =

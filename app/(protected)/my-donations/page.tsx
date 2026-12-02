@@ -3,7 +3,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { jsPDF } from "jspdf";
+import { useDonations } from "@/hooks/temple/donation/useDonations";
+import { generateDonationReceipt } from "@/utils/donationReceipt";
+import PullToRefresh from "@/components/PullToRefresh";
+import TempleLoader from "@/components/common/TempleLoader";
 
 import {
   Heart,
@@ -18,7 +21,6 @@ import {
 
 import {
   DONATION_FILTERS as filters,
-  DUMMY_DONATIONS as dummyDonations,
   type DonationStatus,
   type DonationItem as Donation,
   type DonationFilterType as FilterType,
@@ -28,7 +30,6 @@ import {
    HELPERS
 ========================================================= */
 
-const HISTORY_KEY = "myDonations";
 
 const formatPrice = (amount: number) =>
   Number(amount || 0).toLocaleString("en-IN");
@@ -38,147 +39,11 @@ const formatPrice = (amount: number) =>
 ========================================================= */
 
 const downloadReceipt = (donation: Donation) => {
-  const pdf = new jsPDF();
-
-  const pageWidth = pdf.internal.pageSize.getWidth();
-  const centerX = pageWidth / 2;
-
-  // Header background
-  pdf.setFillColor(100, 16, 16);
-  pdf.rect(0, 0, pageWidth, 48, "F");
-
-  // Temple name
-  pdf.setTextColor(255, 255, 255);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(19);
-
-  pdf.text("SHRI GOVARDHANNATH", centerX, 19, {
-    align: "center",
+  generateDonationReceipt({
+    ...donation,
+    paymentTransactionId: donation.transactionId,
+    paymentStatus: donation.status,
   });
-
-  pdf.setFontSize(11);
-
-  pdf.text("TEMPLE DONATION RECEIPT", centerX, 30, {
-    align: "center",
-  });
-
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(9);
-
-  pdf.text("Thank you for your generous seva", centerX, 39, {
-    align: "center",
-  });
-
-  // Receipt heading
-  pdf.setTextColor(100, 16, 16);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(16);
-
-  pdf.text("PAYMENT RECEIPT", centerX, 65, {
-    align: "center",
-  });
-
-  // Divider
-  pdf.setDrawColor(220, 200, 170);
-  pdf.line(20, 78, pageWidth - 20, 78);
-
-  // Receipt details
-  const details: [string, string][] = [
-    ["Receipt ID", String(donation.id || "N/A")],
-    ["Transaction ID", String(donation.transactionId || "N/A")],
-    ["Donor Name", String(donation.donorName || "N/A")],
-    ["Donation", String(donation.title || "Temple Donation")],
-    ["Payment Method", String(donation.paymentMethod || "N/A")],
-    ["Payment Date", String(donation.date || "N/A")],
-    ["Payment Status", "SUCCESSFUL"],
-  ];
-
-  let y = 95;
-
-  details.forEach(([label, value]) => {
-    pdf.setTextColor(130, 115, 100);
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(10);
-
-    pdf.text(label, 22, y);
-
-    pdf.setTextColor(65, 45, 35);
-    pdf.setFont("helvetica", "bold");
-
-    const wrappedValue = pdf.splitTextToSize(value, 85);
-
-    pdf.text(wrappedValue, pageWidth - 22, y, {
-      align: "right",
-    });
-
-    y += Math.max(12, wrappedValue.length * 5);
-  });
-
-  // Amount section
-  y += 5;
-
-  pdf.setFillColor(255, 247, 232);
-  pdf.roundedRect(20, y, pageWidth - 40, 29, 3, 3, "F");
-
-  pdf.setTextColor(100, 16, 16);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(11);
-
-  pdf.text("TOTAL DONATION", 27, y + 18);
-
-  pdf.setFontSize(17);
-
-  pdf.text(
-    `INR ${formatPrice(Number(donation.amount || 0))}`,
-    pageWidth - 27,
-    y + 18,
-    { align: "right" },
-  );
-
-  // Footer
-  y += 48;
-
-  pdf.setDrawColor(220, 200, 170);
-  pdf.line(20, y, pageWidth - 20, y);
-
-  pdf.setTextColor(100, 16, 16);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(11);
-
-  pdf.text(
-    "Thank You For Your Contribution!",
-    centerX,
-    y + 12,
-    { align: "center" },
-  );
-
-  pdf.setTextColor(130, 115, 100);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(9);
-
-  pdf.text(
-    "Every act of seva begins with a generous heart.",
-    centerX,
-    y + 20,
-    { align: "center" },
-  );
-
-  pdf.setFontSize(8);
-
-  pdf.text(
-    "Thank you for your contribution to temple seva.",
-    centerX,
-    y + 29,
-    { align: "center" },
-  );
-
-  // Download PDF
-  const safeId = String(donation.id || "receipt").replace(
-    /[^a-zA-Z0-9-_]/g,
-    "-",
-  );
-
-  pdf.save(`Temple-Payment-Receipt-${safeId}.pdf`);
 };
 
 /* =========================================================
@@ -188,39 +53,50 @@ const downloadReceipt = (donation: Donation) => {
 export default function MyDonationsPage() {
   const router = useRouter();
 
-  const [donations, setDonations] = useState<Donation[]>(dummyDonations);
+  const { donations: apiDonations, isLoading: apiLoading, refetch } = useDonations({
+    size: 50,
+  });
+
+  const [donations, setDonations] = useState<Donation[]>([]);
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
   const [historyLoaded, setHistoryLoaded] = useState(false);
 
-  /* Load saved donations from localStorage */
-
+  /* Load live donations from API or localStorage */
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(HISTORY_KEY);
+    if (apiDonations && apiDonations.length > 0) {
+      const mapped: Donation[] = apiDonations.map((d) => {
+        let status: DonationStatus = "pending";
+        const st = String(d.paymentStatus || "").toUpperCase();
+        if (st === "SUCCESS" || st === "SUCCESSFUL") status = "successful";
+        else if (st === "FAILED") status = "failed";
 
-      if (saved) {
-        const parsed: unknown = JSON.parse(saved);
+        return {
+          id: d.donationNumber || String(d.id),
+          transactionId: d.paymentTransactionId || "N/A",
+          title: d.sevaName,
+          date: d.createdAt
+            ? new Date(d.createdAt).toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })
+            : "N/A",
+          amount: d.amount,
+          paymentMethod: d.paymentGateway || "Online",
+          status,
+          donorName: d.donorName,
+        };
+      });
+      setDonations(mapped);
+      setHistoryLoaded(true);
+      return;
+    }
 
-        if (Array.isArray(parsed)) {
-          const savedDonations = parsed as Donation[];
-
-          const combined = [...savedDonations, ...dummyDonations];
-
-          const uniqueDonations = Array.from(
-            new Map(
-              combined.map((donation) => [donation.id, donation]),
-            ).values(),
-          );
-
-          setDonations(uniqueDonations);
-        }
-      }
-    } catch (error) {
-      console.error("Unable to load donation history:", error);
-    } finally {
+    if (!apiLoading) {
+      setDonations([]);
       setHistoryLoaded(true);
     }
-  }, []);
+  }, [apiDonations, apiLoading]);
 
   /* Filter donations */
 
@@ -273,7 +149,8 @@ export default function MyDonationsPage() {
   const goToSeva = () => router.push("/seva-donation");
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#fffaf1] pb-28 text-[#40372f] sm:pb-12 lg:ml-[92px] lg:w-[calc(100%-92px)]">
+    <PullToRefresh onRefresh={async () => { await refetch(); }}>
+      <main className="min-h-screen overflow-x-hidden bg-[#fffaf1] pb-28 text-[#40372f] sm:pb-12 lg:ml-[92px] lg:w-[calc(100%-92px)]">
 
       {/* HERO SECTION */}
 
@@ -404,14 +281,7 @@ export default function MyDonationsPage() {
         {/* DONATION CARDS */}
 
         {!historyLoaded ? (
-          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {[1, 2, 3].map((item) => (
-              <div
-                key={item}
-                className="h-64 animate-pulse rounded-2xl border border-[#eadfce] bg-white/70"
-              />
-            ))}
-          </div>
+          <TempleLoader message="Loading your donations..." />
         ) : filteredDonations.length > 0 ? (
           <section
             aria-label="Donation history"
@@ -499,6 +369,7 @@ export default function MyDonationsPage() {
       </div>
 
     </main>
+    </PullToRefresh>
   );
 }
 

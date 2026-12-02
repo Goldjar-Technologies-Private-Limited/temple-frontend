@@ -8,7 +8,7 @@ import {
   initialLiveChats as chats,
 } from "@/data/darshan";
 
-const PROFILE_STORAGE_KEY = "profile-data";
+import { authService } from "@/services/auth/auth.service";
 
 export default function LiveDarshan() {
   const { t } = useLanguage();
@@ -22,35 +22,21 @@ export default function LiveDarshan() {
 
   const chatMessagesRef = useRef<HTMLDivElement>(null);
 
-  // LOAD PROFILE NAME
+  // LOAD PROFILE NAME FROM API
   useEffect(() => {
-    const loadProfileName = () => {
-      try {
-        const storedProfile = localStorage.getItem(PROFILE_STORAGE_KEY);
-
-        if (storedProfile) {
-          const profile = JSON.parse(storedProfile);
-
-          setUsername(
-            typeof profile.name === "string" && profile.name.trim()
-              ? profile.name.trim()
-              : "You",
-          );
-        } else {
-          setUsername("You");
+    let active = true;
+    authService
+      .getBasicDetails()
+      .then((apiDetails) => {
+        if (active && apiDetails?.name?.trim()) {
+          setUsername(apiDetails.name.trim());
         }
-      } catch (error) {
-        console.error("Failed to load profile name:", error);
-        setUsername("You");
-      }
-    };
-
-    loadProfileName();
-
-    window.addEventListener("profile-updated", loadProfileName);
-
+      })
+      .catch(() => {
+        if (active) setUsername("You");
+      });
     return () => {
-      window.removeEventListener("profile-updated", loadProfileName);
+      active = false;
     };
   }, []);
 
@@ -68,18 +54,25 @@ export default function LiveDarshan() {
 
   // SHARE
   const handleShare = async () => {
-    if (typeof navigator === "undefined" || !navigator.share) {
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: t("liveDarshan"),
+          text: t("haveliName"),
+          url: window.location.href,
+        });
+      } catch {
+        // Sharing was cancelled or failed.
+      }
       return;
     }
 
-    try {
-      await navigator.share({
-        title: t("liveDarshan"),
-        text: t("haveliName"),
-        url: window.location.href,
-      });
-    } catch {
-      // Sharing was cancelled or failed.
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+      } catch {
+        // Clipboard write failed.
+      }
     }
   };
 

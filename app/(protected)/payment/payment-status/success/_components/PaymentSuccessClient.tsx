@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { generateDonationReceipt } from "@/utils/donationReceipt";
 
 export default function DonationSuccess() {
   const router = useRouter();
@@ -20,12 +21,23 @@ export default function DonationSuccess() {
     );
   }, []);
 
-  // Donation details
-  const seva = params.get("seva") || "Annakut";
-  const amount = params.get("amount") || "1001";
-  const type = params.get("type") || "one-time";
-  const frequency = params.get("frequency") || "monthly";
-  const transactionId = params.get("transactionId") || "DON000000";
+  // Donation details from sessionStorage (fallback to URL params if present)
+  let pendingData: Record<string, any> = {};
+  if (typeof sessionStorage !== "undefined") {
+    try {
+      const stored = sessionStorage.getItem("pendingDonation");
+      if (stored) pendingData = JSON.parse(stored);
+    } catch {
+      // Ignore
+    }
+  }
+
+  const seva = String(pendingData.sevaName || pendingData.seva || params.get("seva") || "Annakut");
+  const amount = String(pendingData.amount ?? params.get("amount") ?? "1001");
+  const type = pendingData.type || params.get("type") || "one-time";
+  const frequency = pendingData.frequency || params.get("frequency") || "monthly";
+  const transactionId = pendingData.transactionId || params.get("transactionId") || "DON000000";
+  const receiptId = pendingData.receiptId || params.get("receiptId") || transactionId;
 
   const numericAmount = Number(amount);
 
@@ -41,7 +53,34 @@ export default function DonationSuccess() {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 
   const handleReceipt = () => {
-    alert("Receipt download will be connected to the backend.");
+    try {
+      const stored = sessionStorage.getItem("pendingDonation");
+      let parsed: any = null;
+      if (stored) {
+        parsed = JSON.parse(stored);
+      }
+      generateDonationReceipt({
+        id: parsed?.id || 1,
+        donationNumber: receiptId,
+        paymentTransactionId: transactionId,
+        sevaName: sevaTitle,
+        amount: numericAmount,
+        donorName: parsed?.donorName || "Devotee",
+        donorPhone: parsed?.donorPhone,
+        panNumber: parsed?.panNumber,
+        paymentStatus: "SUCCESS",
+        paymentGateway: parsed?.method || "Online",
+        createdAt: new Date().toISOString(),
+      });
+    } catch {
+      generateDonationReceipt({
+        donationNumber: receiptId,
+        paymentTransactionId: transactionId,
+        sevaName: sevaTitle,
+        amount: numericAmount,
+        paymentStatus: "SUCCESS",
+      });
+    }
   };
 
   const handleShare = async () => {

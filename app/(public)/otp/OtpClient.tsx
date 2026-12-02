@@ -13,6 +13,14 @@ export default function OtpClient() {
   const [otpValues, setOtpValues] = useState<string[]>(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendMessage, setResendMessage] = useState("");
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -42,7 +50,9 @@ export default function OtpClient() {
 
       if (response.success && response.jwtResponse) {
         authService.setToken(response.jwtResponse.token);
-        router.push("/dashboard");
+        const fromParam = searchParams.get("from");
+        const target = fromParam && fromParam.startsWith("/") ? fromParam : "/dashboard";
+        router.push(target);
       } else {
         setError(response.message || "Invalid OTP. Please try again.");
       }
@@ -81,8 +91,10 @@ export default function OtpClient() {
   };
 
   const resendOtp = async () => {
+    if (resendCooldown > 0) return;
     setOtpValues(["", "", "", "", "", ""]);
     setError("");
+    setResendMessage("");
     inputRefs.current[0]?.focus();
 
     if (!mobile) return;
@@ -93,6 +105,8 @@ export default function OtpClient() {
       if (response.sessionId) {
         sessionStorage.setItem("otpSessionId", response.sessionId);
       }
+      setResendCooldown(30);
+      setResendMessage("OTP resent successfully");
     } catch (err: any) {
       console.error("[Auth OTP] Resend OTP error:", err);
       setError(err?.message || "Failed to resend OTP");
@@ -232,10 +246,17 @@ export default function OtpClient() {
         <button
           type="button"
           onClick={resendOtp}
-          className="mt-[17px] border-0 bg-transparent p-0 text-[14px] text-[#8c1717] lg:mt-[21px] lg:text-[15px] lg:cursor-pointer lg:hover:underline"
+          disabled={resendCooldown > 0}
+          className="mt-[17px] border-0 bg-transparent p-0 text-[14px] text-[#8c1717] disabled:text-[#a88a8a] disabled:cursor-not-allowed lg:mt-[21px] lg:text-[15px] lg:cursor-pointer lg:hover:underline"
         >
-          {t("resendOtp")}
+          {resendCooldown > 0 ? `${t("resendOtp")} (${resendCooldown}s)` : t("resendOtp")}
         </button>
+
+        {resendMessage && (
+          <p className="mt-2 mb-0 text-[13px] font-medium text-emerald-700">
+            {resendMessage}
+          </p>
+        )}
 
         {/* CHANGE MOBILE */}
         <button

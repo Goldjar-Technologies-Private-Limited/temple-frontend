@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { liveDarshanStreams as streams } from "@/data/darshan";
 
@@ -40,10 +40,6 @@ export default function PersistentLivePlayer() {
 
   const hasStartedRef = useRef(false);
   const isClosedRef = useRef(false);
-  const [hasStarted, setHasStarted] = useState(false);
-  const [isClosed, setIsClosed] = useState(false);
-  void hasStarted;
-  void isClosed;
 
   const updatePlayerPosition = useCallback(() => {
     const player = playerRef.current;
@@ -135,8 +131,6 @@ export default function PersistentLivePlayer() {
     // Hide the mini player
     isClosedRef.current = true;
     hasStartedRef.current = false;
-    setIsClosed(true);
-    setHasStarted(false);
 
     updatePlayerPosition();
   };
@@ -172,8 +166,6 @@ export default function PersistentLivePlayer() {
             if (event.data === 1) {
               hasStartedRef.current = true;
               isClosedRef.current = false;
-              setHasStarted(true);
-              setIsClosed(false);
             }
 
             updatePlayerPosition();

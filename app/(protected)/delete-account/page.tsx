@@ -34,28 +34,14 @@ export default function DeleteAccountPage() {
     setDeleteError("");
 
     try {
-      /*
-       * DEMO ONLY:
-       * Replace this simulated operation with your real backend
-       * account-deletion API before using this in production.
-       *
-       * Example:
-       * const response = await fetch("/api/account", {
-       *   method: "DELETE",
-       *   headers: {
-       *     Authorization: `Bearer ${localStorage.getItem("auth-token")}`,
-       *   },
-       * });
-       *
-       * if (!response.ok) {
-       *   throw new Error("Failed to delete account.");
-       * }
-       */
+      const res = await authService.deleteAccount();
+      if (!res.success) {
+        throw new Error(res.message || "Failed to delete account.");
+      }
 
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-
-      // Clear the local session token
-      authService.removeToken();
+      if (typeof localStorage !== "undefined") {
+        localStorage.removeItem("profile-data");
+      }
 
       setDeleted(true);
       setShowConfirm(false);

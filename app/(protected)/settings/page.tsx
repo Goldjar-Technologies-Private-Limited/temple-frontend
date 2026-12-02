@@ -2,8 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageProvider";
-import { Settings, Languages, Check, Trash2, ChevronRight, MapPin } from "lucide-react";
-
+import {
+  Settings,
+  Languages,
+  Check,
+  Trash2,
+  ChevronRight,
+  MapPin,
+} from "lucide-react";
 import {
   SETTINGS_LANGUAGES as languages,
   type LanguageCode,

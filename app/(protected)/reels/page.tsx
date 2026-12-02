@@ -1,23 +1,76 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { REELS_DATA as reels } from "@/data/reels";
+import { useReels } from "@/hooks/temple/reels/useReels";
+import { reelsService } from "@/services/temple/reels.service";
+
+interface DisplayReel {
+  id: number;
+  video: string;
+  title: string;
+  subtitle: string;
+  username: string;
+  likesCount: number;
+  isLiked: boolean;
+  isApi: boolean;
+}
 
 export default function Reels() {
   const router = useRouter();
+  const { data: reelsRes } = useReels(1, 20);
+
+  const reels: DisplayReel[] = useMemo(() => {
+    const apiList = reelsRes?.data?.data;
+    if (!apiList || apiList.length === 0) return [];
+    return apiList
+      .filter((r) => !!r.videoUrl)
+      .map((r) => ({
+        id: r.id,
+        video: r.videoUrl as string,
+        title: r.description || "Shrinathji Darshan",
+        subtitle: `${r.views || 0} views`,
+        username: "Shri Govardhannath Haveli",
+        likesCount: r.likes || 0,
+        isLiked: !!r.isLiked,
+        isApi: true,
+      }));
+  }, [reelsRes]);
+
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const touchStartY = useRef(0);
   const isWheeling = useRef(false);
   const playIconTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const viewedIdsRef = useRef<Set<number>>(new Set());
 
   const [current, setCurrent] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [playing, setPlaying] = useState<boolean[]>(reels.map(() => true));
-  const [liked, setLiked] = useState<number[]>([]);
+  const [playing, setPlaying] = useState<boolean[]>([]);
+  const [likedMap, setLikedMap] = useState<Record<number, boolean>>({});
+  const [likesCountMap, setLikesCountMap] = useState<Record<number, number>>({});
   const [showPlayIcon, setShowPlayIcon] = useState<number | null>(null);
+
+  useEffect(() => {
+    setPlaying(reels.map(() => true));
+    const initialLiked: Record<number, boolean> = {};
+    const initialCounts: Record<number, number> = {};
+    reels.forEach((r) => {
+      initialLiked[r.id] = r.isLiked;
+      initialCounts[r.id] = r.likesCount;
+    });
+    setLikedMap(initialLiked);
+    setLikesCountMap(initialCounts);
+  }, [reels]);
+
+  useEffect(() => {
+    const activeReel = reels[current];
+    if (activeReel && activeReel.isApi && !viewedIdsRef.current.has(activeReel.id)) {
+      viewedIdsRef.current.add(activeReel.id);
+      reelsService.viewReel(activeReel.id).catch(() => {});
+    }
+  }, [current, reels]);
 
   useEffect(() => {
     videoRefs.current.forEach((video, index) => {
@@ -79,11 +132,24 @@ export default function Reels() {
     }, 700);
   };
 
-  const handleLike = (e: React.MouseEvent<HTMLButtonElement>, id: number) => {
+  const handleLike = (e: React.MouseEvent<HTMLButtonElement>, reel: DisplayReel) => {
     e.stopPropagation();
-    setLiked((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    const currentlyLiked = !!likedMap[reel.id];
+    const nextLiked = !currentlyLiked;
+
+    setLikedMap((prev) => ({ ...prev, [reel.id]: nextLiked }));
+    setLikesCountMap((prev) => ({
+      ...prev,
+      [reel.id]: Math.max(0, (prev[reel.id] ?? reel.likesCount) + (nextLiked ? 1 : -1)),
+    }));
+
+    if (reel.isApi) {
+      if (nextLiked) {
+        reelsService.likeReel(reel.id).catch(() => {});
+      } else {
+        reelsService.unlikeReel(reel.id).catch(() => {});
+      }
+    }
   };
 
   const handleShare = async (
@@ -203,8 +269,9 @@ export default function Reels() {
           }}
         >
           {reels.map((reel, index) => {
-            const isLiked = liked.includes(reel.id);
-            const isPlaying = playing[index];
+            const isLiked = !!likedMap[reel.id];
+            const displayLikes = likesCountMap[reel.id] ?? reel.likesCount;
+            const isPlaying = playing[index] ?? true;
 
             return (
               <section
@@ -247,7 +314,7 @@ export default function Reels() {
                 <div className="absolute bottom-28 right-5 z-40 flex flex-col items-center gap-5">
                   <button
                     type="button"
-                    onClick={(e) => handleLike(e, reel.id)}
+                    onClick={(e) => handleLike(e, reel)}
                     className="group flex flex-col items-center gap-1 transition-transform active:scale-90"
                   >
                     <span
@@ -268,7 +335,7 @@ export default function Reels() {
                       )}
                     </span>
                     <span className="text-[10px] font-semibold text-white drop-shadow-md">
-                      {isLiked ? "Liked" : reel.likes}
+                      {displayLikes}
                     </span>
                   </button>
 

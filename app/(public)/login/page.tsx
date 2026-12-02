@@ -35,7 +35,11 @@ export default function Login() {
         if (response.sessionId) {
           sessionStorage.setItem("otpSessionId", response.sessionId);
         }
-        router.push("/otp");
+        const fromParam =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("from")
+            : null;
+        router.push(fromParam ? `/otp?from=${encodeURIComponent(fromParam)}` : "/otp");
       } else {
         setError(response.message || "Failed to send OTP");
       }
@@ -180,7 +184,12 @@ export default function Login() {
               </span>
 
               <Link
-                href={`/register${mobile ? `?mobile=${encodeURIComponent(mobile)}` : ""}`}
+                href="/register"
+                onClick={() => {
+                  if (mobile && typeof sessionStorage !== "undefined") {
+                    sessionStorage.setItem("otpMobile", mobile);
+                  }
+                }}
                 className="font-bold text-[var(--maroon)] underline underline-offset-4 transition-colors hover:text-[var(--dark-maroon)]"
               >
                 Register Here

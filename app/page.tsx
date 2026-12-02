@@ -37,6 +37,12 @@ export default function Splash() {
   return (
     <main
       onClick={navigateNext}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          navigateNext();
+        }
+      }}
       role="button"
       tabIndex={0}
       style={{

@@ -7,10 +7,6 @@ import { useDeliveryAddresses } from "@/hooks/temple/address/useAddresses";
 import { usePrasadOrders } from "@/hooks/temple/order/useOrders";
 import { DeliveryAddress } from "@/models/temple/address.model";
 import { Plus, CheckCircle2 } from "lucide-react";
-import {
-  CART_CHECKOUT_PRODUCTS as products,
-  type PrasadamWeight as Weight,
-} from "@/data/prasadam";
 
 interface CheckoutDisplayItem {
   id: string | number;
@@ -26,38 +22,7 @@ interface CheckoutDisplayItem {
    TYPES
 ========================================================= */
 
-type CartItem = {
-  productId: number;
-  weight: Weight;
-  quantity: number;
-};
-
 type PaymentMethod = "upi" | "card" | "cod";
-
-/* =========================================================
-   HELPERS
-========================================================= */
-
-
-function isValidWeight(weight: unknown): weight is Weight {
-  return weight === "250gm" || weight === "500gm" || weight === "1kg";
-}
-
-function getWeightPrice(basePrice: number, weight: Weight) {
-  switch (weight) {
-    case "250gm":
-      return basePrice * 0.5;
-
-    case "500gm":
-      return basePrice;
-
-    case "1kg":
-      return basePrice * 2;
-
-    default:
-      return basePrice;
-  }
-}
 
 /* =========================================================
    PAGE
@@ -65,14 +30,22 @@ function getWeightPrice(basePrice: number, weight: Weight) {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cart: apiCart, isLoading: apiCartLoading, clearCart } = useCustomerPrasadCart();
-  const { addresses: savedAddresses, createAddress } = useDeliveryAddresses();
+  const {
+    cart: apiCart,
+    isLoading: apiCartLoading,
+    clearCart,
+  } = useCustomerPrasadCart();
+  const {
+    addresses: savedAddresses,
+    createAddress,
+    updateAddress,
+  } = useDeliveryAddresses();
   const { createOrder } = usePrasadOrders();
 
-  const [localCart, setLocalCart] = useState<CartItem[]>([]);
-  const [localLoaded, setLocalLoaded] = useState(false);
 
-  const [selectedAddressId, setSelectedAddressId] = useState<number | "new">("new");
+  const [selectedAddressId, setSelectedAddressId] = useState<number | "new">(
+    "new",
+  );
   const [saveThisAddress, setSaveThisAddress] = useState(true);
 
   const [customerComment, setCustomerComment] = useState("");
@@ -90,7 +63,8 @@ export default function CheckoutPage() {
   // Auto-select default or first address if available
   useEffect(() => {
     if (savedAddresses && savedAddresses.length > 0) {
-      const defaultAddr = savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
+      const defaultAddr =
+        savedAddresses.find((a) => a.isDefault) || savedAddresses[0];
       setSelectedAddressId(defaultAddr.id);
       applySavedAddress(defaultAddr);
     } else {
@@ -100,7 +74,9 @@ export default function CheckoutPage() {
 
   const applySavedAddress = (addr: DeliveryAddress) => {
     setFullName(addr.recipientName || "");
-    setPhone(addr.phoneNumber ? addr.phoneNumber.replace(/\D/g, "").slice(-10) : "");
+    setPhone(
+      addr.phoneNumber ? addr.phoneNumber.replace(/\D/g, "").slice(-10) : "",
+    );
     setEmail(addr.email || "");
     setAddress(addr.fullAddress || "");
     setLandmark(addr.landmark || "");
@@ -129,39 +105,7 @@ export default function CheckoutPage() {
   };
 
   /* =========================================================
-     LOAD LOCAL CART (Fallback)
-  ========================================================= */
-
-  useEffect(() => {
-    try {
-      const savedCart = localStorage.getItem("prasadam-cart");
-      if (!savedCart) {
-        setLocalCart([]);
-        return;
-      }
-      const parsedCart = JSON.parse(savedCart);
-      if (Array.isArray(parsedCart)) {
-        const validCart: CartItem[] = parsedCart.filter(
-          (item): item is CartItem =>
-            typeof item?.productId === "number" &&
-            isValidWeight(item?.weight) &&
-            typeof item?.quantity === "number" &&
-            Number.isFinite(item?.quantity) &&
-            item.quantity > 0,
-        );
-        setLocalCart(validCart);
-        return;
-      }
-    } catch (error) {
-      console.error("Failed to load local cart:", error);
-      setLocalCart([]);
-    } finally {
-      setLocalLoaded(true);
-    }
-  }, []);
-
-  /* =========================================================
-     CART ITEMS (API with Local Fallback)
+     CART ITEMS (From API)
   ========================================================= */
 
   const cartItems: CheckoutDisplayItem[] = useMemo(() => {
@@ -171,33 +115,17 @@ export default function CheckoutPage() {
         id: item.cartItemId,
         productId: item.prasadId,
         name: item.prasadName,
-        image: item.imageUrl || "/images/mohanthal.jpg",
+        image: item.imageUrl || "/images/fallback.png",
         weight: `${item.weight} ${item.unit}`,
         price: item.price,
         quantity: item.quantity,
       }));
     }
 
-    // 2. Fallback to Local Storage Cart
-    const items: CheckoutDisplayItem[] = [];
-    for (const cartItem of localCart) {
-      const product = products.find((item) => item.id === cartItem.productId);
-      if (!product || !isValidWeight(cartItem.weight)) continue;
-      const price = getWeightPrice(product.price, cartItem.weight);
-      items.push({
-        id: `${cartItem.productId}-${cartItem.weight}`,
-        productId: cartItem.productId,
-        name: product.name,
-        image: product.image,
-        weight: cartItem.weight,
-        price,
-        quantity: cartItem.quantity,
-      });
-    }
-    return items;
-  }, [apiCart, localCart]);
+    return [];
+  }, [apiCart]);
 
-  const loaded = !apiCartLoading || localLoaded;
+  const loaded = !apiCartLoading;
 
   /* =========================================================
      TOTAL ITEMS
@@ -267,7 +195,8 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
 
     try {
-      let resolvedAddressId: number | null = typeof selectedAddressId === "number" ? selectedAddressId : null;
+      let resolvedAddressId: number | null =
+        typeof selectedAddressId === "number" ? selectedAddressId : null;
 
       // If user typed a new address, create it first
       if (selectedAddressId === "new") {
@@ -288,9 +217,44 @@ export default function CheckoutPage() {
           }
         } catch (addrErr) {
           console.error("Failed to save new address to API:", addrErr);
-          alert("Failed to save delivery address. Please check your details and try again.");
+          alert(
+            "Failed to save delivery address. Please check your details and try again.",
+          );
           setIsSubmitting(false);
           return;
+        }
+      } else if (typeof selectedAddressId === "number") {
+        // If user edited an existing saved address, persist the updates before placing order
+        const orig = savedAddresses.find((a) => a.id === selectedAddressId);
+        if (
+          orig &&
+          (orig.recipientName !== fullName.trim() ||
+            orig.phoneNumber !== phone.trim() ||
+            (orig.email || "") !== email.trim() ||
+            orig.fullAddress !== address.trim() ||
+            (orig.landmark || "") !== landmark.trim() ||
+            orig.city !== city.trim() ||
+            orig.state !== state.trim() ||
+            orig.pincode !== pincode.trim())
+        ) {
+          try {
+            await updateAddress(selectedAddressId, {
+              recipientName: fullName.trim(),
+              phoneNumber: phone.trim(),
+              email: email.trim() || undefined,
+              fullAddress: address.trim(),
+              landmark: landmark.trim() || undefined,
+              city: city.trim(),
+              state: state.trim(),
+              pincode: pincode.trim(),
+              isDefault: orig.isDefault,
+            });
+          } catch (addrErr) {
+            console.error("Failed to update saved address:", addrErr);
+            alert("Failed to update delivery address. Please try again.");
+            setIsSubmitting(false);
+            return;
+          }
         }
       }
 
@@ -301,9 +265,10 @@ export default function CheckoutPage() {
       }
 
       // Collect all cart item IDs (sending all or null places full cart order as required)
-      const cartItemIds = apiCart && apiCart.items.length > 0
-        ? apiCart.items.map((i) => i.cartItemId)
-        : null;
+      const cartItemIds =
+        apiCart && apiCart.items.length > 0
+          ? apiCart.items.map((i) => i.cartItemId)
+          : null;
 
       // Call Prasad Order Create API
       let serverOrder: any = null;
@@ -321,7 +286,10 @@ export default function CheckoutPage() {
       }
 
       const order = {
-        id: serverOrder?.orderNumber || serverOrder?.orderId ? String(serverOrder.orderNumber || serverOrder.orderId) : `ORD-${Date.now()}`,
+        id:
+          serverOrder?.orderNumber || serverOrder?.orderId
+            ? String(serverOrder.orderNumber || serverOrder.orderId)
+            : `ORD-${Date.now()}`,
         orderId: serverOrder?.orderId,
         orderNumber: serverOrder?.orderNumber,
         customer: {
@@ -351,11 +319,10 @@ export default function CheckoutPage() {
         console.error("Failed to clear server cart:", e);
       }
 
-      localStorage.removeItem("prasadam-cart");
-      localStorage.removeItem("prasadam-cart-weights");
       window.dispatchEvent(new Event("prasadam-cart-updated"));
 
-      const targetId = serverOrder?.orderId || serverOrder?.orderNumber || order.id;
+      const targetId =
+        serverOrder?.orderId || serverOrder?.orderNumber || order.id;
       router.push(`/prasadam/order-success?orderId=${targetId}`);
     } finally {
       setIsSubmitting(false);
@@ -471,7 +438,10 @@ export default function CheckoutPage() {
                             )}
                           </div>
                           {isSelected && (
-                            <CheckCircle2 size={16} className="text-[#a71919] shrink-0" />
+                            <CheckCircle2
+                              size={16}
+                              className="text-[#a71919] shrink-0"
+                            />
                           )}
                         </div>
 
@@ -587,7 +557,10 @@ export default function CheckoutPage() {
                     onChange={(e) => setSaveThisAddress(e.target.checked)}
                     className="h-4 w-4 rounded border-[#dfd0bb] text-[#a71919] focus:ring-[#c99435]"
                   />
-                  <label htmlFor="save-address" className="text-xs font-semibold text-[#5c5047] cursor-pointer">
+                  <label
+                    htmlFor="save-address"
+                    className="text-xs font-semibold text-[#5c5047] cursor-pointer"
+                  >
                     Save this address for future deliveries
                   </label>
                 </div>
@@ -676,8 +649,12 @@ export default function CheckoutPage() {
                   className="flex items-center gap-3 border-b border-[#f0e4d3] pb-3 last:border-0 last:pb-0"
                 >
                   <img
-                    src={item.image}
+                    src={item.image || "/images/fallback.png"}
                     alt={item.name}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = "/images/fallback.png";
+                    }}
                     className="h-12 w-12 rounded-lg object-cover"
                   />
 
@@ -725,8 +702,12 @@ export default function CheckoutPage() {
                 >
                   <div className="relative h-12 w-12 shrink-0">
                     <img
-                      src={item.image}
+                      src={item.image || "/images/fallback.png"}
                       alt={item.name}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = "/images/fallback.png";
+                      }}
                       className="h-full w-full rounded-lg object-cover"
                     />
 
@@ -833,7 +814,6 @@ export default function CheckoutPage() {
 /* =========================================================
    HEADER
 ========================================================= */
-
 
 /* =========================================================
    SECTION HEADING

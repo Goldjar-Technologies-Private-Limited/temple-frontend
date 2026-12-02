@@ -169,7 +169,11 @@ export default function CartPage() {
                           <img
                             src={item.imageUrl}
                             alt={item.prasadName}
-                             className="absolute inset-0 block !h-full !w-full object-cover object-center transition-transform duration-300  motion-reduce:transform-none"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = "/images/fallback.png";
+                            }}
+                            className="absolute inset-0 block !h-full !w-full object-cover object-center transition-transform duration-300  motion-reduce:transform-none"
                           />
                         ) : (
                           <img

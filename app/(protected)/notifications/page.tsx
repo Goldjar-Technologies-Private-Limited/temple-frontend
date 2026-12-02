@@ -1,158 +1,152 @@
 "use client";
 
-import {
-  CalendarDays,
-  Eye,
-  CalendarCheck,
-  HandCoins,
-  Landmark,
-  Info,
-} from "lucide-react";
-import {
-  NOTIFICATIONS_DATA as notifications,
-  NOTIFICATION_CONFIG as notificationConfig,
-  type NotificationType,
-  type NotificationItem as Notification,
-} from "@/data/notifications";
+import { useState } from "react";
+import { Bell, CalendarDays, Info } from "lucide-react";
+import TempleLoader from "@/components/common/TempleLoader";
+import { useNotifications } from "@/hooks/temple/notifications/useNotifications";
+import type { NotificationUpdate } from "@/models/temple/notifications.model";
+import PullToRefresh from "@/components/PullToRefresh";
 
-/* =========================================================
-   NOTIFICATION TYPE ICON
-========================================================= */
-
-function NotificationTypeIcon({ type }: { type: NotificationType }) {
-  const iconProps = {
-    size: 22,
-    strokeWidth: 1.7,
-  };
-
-  switch (type) {
-    case "darshan":
-      return <Eye {...iconProps} />;
-
-    case "booking":
-      return <CalendarCheck {...iconProps} />;
-
-    case "donation":
-      return <HandCoins {...iconProps} />;
-
-    case "temple":
-      return <Landmark {...iconProps} />;
-
-    case "general":
-    default:
-      return <Info {...iconProps} />;
-  }
-}
-
-/* =========================================================
-   NOTIFICATION CARD
-========================================================= */
-
-function NotificationCard({ notification }: { notification: Notification }) {
-  const config = notificationConfig[notification.type];
+function NotificationCard({
+  notification,
+  onSelect,
+}: {
+  notification: NotificationUpdate;
+  onSelect: (item: NotificationUpdate) => void;
+}) {
+  const formattedDate = notification.createdAt
+    ? new Date(notification.createdAt).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
+    : "";
 
   return (
-    <article
-      className={`group relative overflow-hidden rounded-[15px] border bg-[#fffdf9] transition-all duration-300 sm:rounded-[18px] ${notification.unread ? "border-[#e6c8b9]" : "border-[#eadfd2]"} hover:-translate-y-[2px] hover:shadow-[0_12px_35px_rgba(97,45,25,0.08)]`}
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(notification)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect(notification);
+        }
+      }}
+      className="group relative cursor-pointer overflow-hidden rounded-2xl border border-[#eadbc5] bg-[#fffdf8] p-4 shadow-[0_6px_18px_rgba(74,42,16,0.04)] transition-all duration-200 hover:-translate-y-[2px] hover:border-[#d3b394] hover:shadow-[0_12px_28px_rgba(74,42,16,0.08)] sm:p-5"
     >
-      {/* UNREAD ACCENT */}
-
-      {notification.unread && (
-        <div className="absolute bottom-0 left-0 top-0 w-0.5 bg-[#a71919] sm:w-1" />
-      )}
-
-      <div className="flex gap-2.5 p-3.5 sm:gap-4 sm:p-4 lg:p-5">
-        {/* NOTIFICATION ICON */}
-
-        <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 lg:h-12 lg:w-12 lg:rounded-2xl ${config.bgClass} ${config.iconClass} transition-transform duration-300 group-hover:scale-105`}
-        >
-          <NotificationTypeIcon type={notification.type} />
+      <div className="flex items-start gap-3.5 sm:gap-4">
+        <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#fff0d9] text-[#a71919] sm:h-12 sm:w-12">
+          <Info size={22} strokeWidth={1.7} />
         </div>
-
-        {/* NOTIFICATION CONTENT */}
 
         <div className="min-w-0 flex-1">
-          {/* TOP ROW */}
-
-          <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-3">
-            {/* CATEGORY */}
-
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                <span className="max-w-[100px] truncate text-[8px] font-bold uppercase tracking-[0.1em] text-[#a27d5b] sm:max-w-none sm:text-[10px] sm:tracking-[0.12em]">
-                  {config.label}
-                </span>
-
-                {notification.unread && (
-                  <span className="flex shrink-0 items-center gap-1 text-[8px] font-semibold text-[#a71919] sm:text-[10px]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#a71919]" />
-                    New
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* DATE AND TIME */}
-
-            <div className="shrink-0 text-right text-[10px] leading-3.5 text-[#9a8679] sm:text-[12px] sm:leading-4">
-              <div className="flex items-center justify-end gap-0.5 sm:gap-1">
-                <CalendarDays size={10} strokeWidth={1.7} />
-
-                <span className="whitespace-nowrap">
-                  {notification.date} {notification.time}
-                </span>
-              </div>
-            </div>
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="text-sm font-bold text-[#4d433a] sm:text-base">
+              {notification.title}
+            </h2>
           </div>
 
-          {/* TITLE */}
+          <p className="mt-1 text-xs leading-relaxed text-[#7c6f64] sm:text-sm line-clamp-2">
+            {notification.shortDescription || notification.description}
+          </p>
 
-          <h3 className="mt-1 break-words text-[14px] font-semibold leading-snug text-[#4e211c] sm:mt-1.5 sm:text-[16px] lg:text-lg">
-            {notification.title}
-          </h3>
-
-          {/* MESSAGE */}
-
-          <div className="relative mt-1 sm:mt-1.5">
-            <p className="text-[11px] leading-[18px] text-[#79685e] sm:text-xs sm:leading-5 lg:line-clamp-2 lg:text-sm">
-              {notification.message}
-            </p>
-          </div>
+          {formattedDate && (
+            <div className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-[#a39486]">
+              <CalendarDays size={13} />
+              <span>{formattedDate}</span>
+            </div>
+          )}
         </div>
       </div>
-    </article>
+    </div>
   );
 }
 
-/* =========================================================
-   MAIN PAGE
-========================================================= */
-
 export default function NotificationsPage() {
+  const { updates, isLoading, error, refetch } = useNotifications(1, 30);
+  const [selectedUpdate, setSelectedUpdate] =
+    useState<NotificationUpdate | null>(null);
+
   return (
-    <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#fffaf1] pb-[105px] text-[#3d2922] lg:ml-[92px] lg:w-[calc(100%-92px)] lg:pb-12">
-      {/* BACKGROUND DECORATION */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -right-32 top-20 h-60 w-60 rounded-full bg-[#b8893b]/5 blur-3xl sm:h-80 sm:w-80" />
+    <PullToRefresh onRefresh={refetch}>
+      <main className="relative min-h-[100dvh] overflow-x-hidden bg-[#fffaf1] pb-[105px] text-[#3d2922] lg:ml-[92px] lg:w-[calc(100%-92px)] lg:pb-12">
+        {/* BACKGROUND DECORATION */}
+        <div className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div className="absolute -right-32 top-20 h-60 w-60 rounded-full bg-[#b8893b]/5 blur-3xl sm:h-80 sm:w-80" />
+          <div className="absolute -left-32 top-[45%] h-72 w-72 rounded-full bg-[#a71919]/5 blur-3xl sm:h-96 sm:w-96" />
+        </div>
 
-        <div className="absolute -left-32 top-[45%] h-72 w-72 rounded-full bg-[#a71919]/5 blur-3xl sm:h-96 sm:w-96" />
-      </div>
-      {/* MAIN CONTENT */}
-      <div className="relative mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-5 sm:py-7 md:px-6 lg:px-8 lg:py-9 xl:px-10">
-        {/* NOTIFICATION LIST */}
+        {/* MAIN CONTENT */}
+        <div className="relative mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-5 sm:py-7 md:px-6 lg:px-8 lg:py-9 xl:px-10">
+          <section className="mt-4 sm:mt-5">
+            {isLoading ? (
+              <TempleLoader message="Loading notifications..." />
+            ) : error ? (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
+                {error}
+              </div>
+            ) : updates.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-[#eadbc5] bg-[#fffdf8] py-16 text-center">
+                <Bell className="h-10 w-10 text-[#c99435]/60" />
+                <p className="mt-3 text-sm font-medium text-[#6f6256]">
+                  No notifications yet.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2 lg:gap-5">
+                {updates.map((notification) => (
+                  <NotificationCard
+                    key={notification.id}
+                    notification={notification}
+                    onSelect={setSelectedUpdate}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
 
-        <section className="mt-4 sm:mt-5">
-          <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2 lg:gap-5">
-            {notifications.map((notification) => (
-              <NotificationCard
-                key={notification.id}
-                notification={notification}
-              />
-            ))}
+        {/* DETAIL MODAL */}
+        {selectedUpdate && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            onClick={() => setSelectedUpdate(null)}
+          >
+            <div
+              className="w-full max-w-lg rounded-3xl border border-[#eadbc5] bg-[#fffdf8] p-6 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-lg font-bold text-[#641010]">
+                {selectedUpdate.title}
+              </h3>
+              <p className="mt-1 text-xs text-[#a39486]">
+                {selectedUpdate.createdAt
+                  ? new Date(selectedUpdate.createdAt).toLocaleString("en-IN", {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : ""}
+              </p>
+              <div className="mt-4 max-h-[60vh] overflow-y-auto text-sm leading-relaxed text-[#4d433a] whitespace-pre-line">
+                {selectedUpdate.description || selectedUpdate.shortDescription}
+              </div>
+              <div className="mt-6 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setSelectedUpdate(null)}
+                  className="rounded-xl bg-[#8c1717] px-5 py-2 text-sm font-semibold text-white hover:bg-[#6c1111]"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
-        </section>
-      </div>
-    </main>
+        )}
+      </main>
+    </PullToRefresh>
   );
 }
