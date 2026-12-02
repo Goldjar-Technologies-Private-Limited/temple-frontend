@@ -169,10 +169,14 @@ export default function CartPage() {
                           <img
                             src={item.imageUrl}
                             alt={item.prasadName}
-                            className="h-full w-full rounded-lg object-cover object-center"
+                             className="absolute inset-0 block !h-full !w-full object-cover object-center transition-transform duration-300  motion-reduce:transform-none"
                           />
                         ) : (
-                          <div className="text-3xl">🛕</div>
+                          <img
+                            src="/images/fallback.png"
+                            alt="Default Prasadam"
+                            className="absolute inset-0 block !h-full !w-full object-cover object-center transition-transform duration-300 motion-reduce:transform-none"
+                          />
                         )}
                       </div>
 

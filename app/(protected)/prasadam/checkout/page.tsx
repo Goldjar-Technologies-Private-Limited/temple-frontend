@@ -660,7 +660,7 @@ export default function CheckoutPage() {
               MOBILE ORDER ITEMS
           =============================================== */}
 
-          <section className="rounded-[18px] border border-[#eadbc5] bg-[#fffdf8] p-4 lg:hidden">
+          <section className="rounded-[18px] border border-[#eadbc5] bg-[#fff8f8] p-4 lg:hidden">
             <SectionHeading
               number="3"
               title="Order Items"
