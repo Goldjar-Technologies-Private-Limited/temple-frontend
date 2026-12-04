@@ -1,5 +1,9 @@
 import { ApiResponse, PaginatedData } from "./prasad.model";
 
+export type PaymentGateway = "CASHFREE";
+
+export type PaymentEnvironment = "SANDBOX" | "PRODUCTION";
+
 export type DonationPaymentStatus =
   | "SUCCESS"
   | "PENDING"
@@ -10,11 +14,13 @@ export interface CreateDonationPayload {
   sevaId: number;
   amount: number;
   donorName: string;
-  donorEmail: string;
   donorPhone: string;
+  donorEmail: string;
   panNumber?: string;
   notes?: string;
-  paymentStatus: DonationPaymentStatus | string;
+  currency: "INR";
+  returnUrl: string;
+  paymentGateway: PaymentGateway;
 }
 
 export interface DonationRecord {
@@ -31,8 +37,17 @@ export interface DonationRecord {
   panNumber?: string | null;
   notes?: string | null;
   paymentStatus: DonationPaymentStatus | string;
-  paymentGateway?: string | null;
+  paymentId?: number | null;
+  merchantOrderId?: string | null;
+  paymentSessionId?: string | null;
+  gatewayOrderId?: string | null;
+  paymentGateway?: PaymentGateway | string | null;
+  paymentEnvironment?: PaymentEnvironment | string | null;
   paymentTransactionId?: string | null;
+  paymentMethod?: string | null;
+  bankReference?: string | null;
+  failureReason?: string | null;
+  paidAt?: string | null;
   createdAt: string;
 }
 
@@ -45,3 +60,4 @@ export interface GetDonationsParams {
 export type GetDonationsResponse = ApiResponse<PaginatedData<DonationRecord>>;
 export type GetDonationByIdResponse = ApiResponse<DonationRecord>;
 export type CreateDonationResponse = ApiResponse<DonationRecord>;
+export type VerifyDonationResponse = ApiResponse<DonationRecord>;

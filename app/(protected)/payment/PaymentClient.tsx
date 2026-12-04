@@ -1,13 +1,25 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type ReactNode } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
+import { useSearchParams } from "next/navigation";
 import {
   DONATION_FREQUENCIES as frequencies,
   DONATION_AMOUNTS as defaultAmounts,
 } from "@/data/donations";
 import { useSevaDetail } from "@/hooks/temple/seva/useSeva";
-import { useDonations } from "@/hooks/temple/donation/useDonations";
+import { openCashfreeSandboxCheckout } from "@/services/temple/cashfree.service";
+import { donationService } from "@/services/temple/donation.service";
+import {
+  validateDonorForm,
+  validateCreateDonationResponse,
+  safeSessionStorageSet,
+} from "@/utils/donationValidation";
 import { authService } from "@/services/auth/auth.service";
 
 type DonationType = "one-time" | "auto";
@@ -309,7 +321,6 @@ function Summary({
 }
 
 export default function DonatePage() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const requestedSevaId = searchParams.get("seva") || "go-seva";
@@ -324,7 +335,7 @@ export default function DonatePage() {
 
   const sevaId = requestedSevaId;
   const { seva: apiSeva } = useSevaDetail(requestedSevaId);
-  const { createDonation } = useDonations();
+  const isCheckoutOpenRef = useRef(false);
   const [seva, setSeva] = useState(sevaNames[requestedSevaId] || "Go Seva");
   const [availableAmounts, setAvailableAmounts] =
     useState<string[]>(defaultAmounts);
@@ -446,98 +457,65 @@ export default function DonatePage() {
     setError("");
   };
 
-  const handlePayment = async (outcomeArg: "success" | "failed" | unknown = "success") => {
-    const outcome: "success" | "failed" = outcomeArg === "failed" ? "failed" : "success";
-    if (
-      !finalAmount.trim() ||
-      !Number.isSafeInteger(numericAmount) ||
-      numericAmount <= 0
-    ) {
-      setError("Please enter a valid donation amount.");
+  const handlePayment = async () => {
+    if (isSubmitting || isCheckoutOpenRef.current) return;
+
+    const parsedSevaId = Number(sevaId) || apiSeva?.id;
+    const validationError = validateDonorForm({
+      sevaId: parsedSevaId,
+      amount: numericAmount,
+      rawAmount: finalAmount,
+      donorName,
+      donorPhone,
+      donorEmail,
+      panNumber,
+      notes,
+      type,
+      mandateAccepted,
+    });
+
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
-    if (numericAmount > 10000000) {
-      setError("Please enter a smaller donation amount.");
-      return;
-    }
-
-    if (type === "auto" && !mandateAccepted) {
-      setError(
-        "Please review and accept the recurring donation mandate notice before continuing.",
-      );
-      return;
-    }
-
+    setError("");
     setIsSubmitting(true);
+
     try {
-      const savedSevaName = sessionStorage.getItem("donationSevaName") || seva;
-      const parsedSevaId = Number(sevaId) || apiSeva?.id || 1;
+      const returnUrl = `${window.location.origin}/payment/payment-status/success`;
 
-      // Call API to process donation
-      let createdDonation: any = null;
-      try {
-        createdDonation = await createDonation({
-          sevaId: parsedSevaId,
-          amount: numericAmount,
-          donorName: donorName.trim() || "Devotee",
-          donorEmail: donorEmail.trim() || "devotee@example.com",
-          donorPhone: donorPhone.trim() || "+91 9876543210",
-          panNumber: panNumber.trim() || undefined,
-          notes: notes.trim() || undefined,
-          paymentStatus: outcome === "success" ? "SUCCESS" : "FAILED",
-        });
-      } catch (apiErr) {
-        console.warn(
-          "Server donation API failed or unauthenticated, falling back to local simulation:",
-          apiErr,
-        );
-      }
+      const res = await donationService.createDonation({
+        sevaId: parsedSevaId as number,
+        amount: numericAmount,
+        donorName: donorName.trim(),
+        donorPhone: donorPhone.trim(),
+        donorEmail: donorEmail.trim(),
+        panNumber: panNumber.trim().toUpperCase() || undefined,
+        notes: notes.trim() || undefined,
+        currency: "INR",
+        returnUrl,
+        paymentGateway: "CASHFREE",
+      });
 
-      const receiptId =
-        createdDonation?.donationNumber ||
-        `DON-${Date.now().toString().slice(-8)}`;
-      const transactionId =
-        createdDonation?.paymentTransactionId ||
-        `TXN-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
-
-      sessionStorage.setItem(
-        "pendingDonation",
-        JSON.stringify({
-          sevaId: parsedSevaId,
-          seva: createdDonation?.sevaName || savedSevaName,
-          sevaName: createdDonation?.sevaName || savedSevaName,
-          amount: numericAmount,
-          type,
-          donationType: type,
-          frequency: type === "auto" ? frequency : "One-Time",
-          method: paymentMethod,
-          paymentMethod,
-          outcome,
-          receiptId,
-          transactionId,
-          id: createdDonation?.id || 1,
-          donorName:
-            createdDonation?.donorName || donorName.trim() || "Devotee",
-          donorPhone:
-            createdDonation?.donorPhone || donorPhone.trim() || undefined,
-          panNumber:
-            createdDonation?.panNumber ||
-            panNumber.trim().toUpperCase() ||
-            undefined,
-          createdAt: createdDonation?.createdAt || new Date().toISOString(),
-          isDemo: !createdDonation,
-        }),
+      const donation = validateCreateDonationResponse(
+        res,
+        parsedSevaId as number,
+        numericAmount,
       );
 
-      router.push(
-        outcome === "success"
-          ? "/payment/payment-status/success"
-          : "/payment/payment-status/failed",
-      );
-    } catch (err: any) {
-      console.error("Payment error:", err);
-      setError(err?.message || "Unable to continue. Please try again.");
+      safeSessionStorageSet("pendingDonationId", String(donation.id));
+      safeSessionStorageSet("pendingDonationNumber", donation.donationNumber);
+
+      isCheckoutOpenRef.current = true;
+      await openCashfreeSandboxCheckout(donation.paymentSessionId as string);
+    } catch (err: unknown) {
+      isCheckoutOpenRef.current = false;
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Unable to initiate Cashfree Sandbox payment. Please try again.";
+      setError(message);
     } finally {
       setIsSubmitting(false);
     }
