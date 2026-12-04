@@ -3,7 +3,7 @@
 import type { ChangeEvent, FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Check, Save, Trash2, UserRound } from "lucide-react";
+import { Camera, Check, Trash2, UserRound } from "lucide-react";
 import { defaultProfile, type ProfileData } from "@/data/profile";
 import { authService } from "@/services/auth/auth.service";
 
@@ -30,6 +30,7 @@ export default function EditProfilePage() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [saved, setSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [error, setError] = useState("");
 
   // LOAD SAVED PROFILE + API BASIC DETAILS
@@ -62,8 +63,8 @@ export default function EditProfilePage() {
             name: apiDetails.name || "",
             phone: cleanPhone(apiDetails.phone),
             email: apiDetails.email || "",
-            city: apiDetails.address || "",
-            image: baseProfile.image,
+            city: "",
+            image: apiDetails.profileImg || baseProfile.image || "",
           };
         }
       } catch (err) {
@@ -99,49 +100,91 @@ export default function EditProfilePage() {
     fileInputRef.current?.click();
   };
 
-  // DELETE PROFILE PHOTO
-  const handleImageDelete = () => {
-    updateField("image", "");
+  // DELETE PROFILE PHOTO (attempt image: null via API)
+  const handleImageDelete = async () => {
+    if (isUploadingImage) return;
+    setIsUploadingImage(true);
+    setError("");
+    setSaved(false);
 
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+    try {
+      const res = await authService.deleteProfileImage();
+      if (res && (res.profileImg === null || res.profileImg === "")) {
+        updateField("image", "");
+        setOriginalProfile((prev) => ({ ...prev, image: "" }));
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+        setSaved(true);
+      } else {
+        setError(
+          "Profile image deletion is not supported by the server (image: null was not accepted).",
+        );
+      }
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to delete profile image. Server does not support image deletion.",
+      );
+    } finally {
+      setIsUploadingImage(false);
     }
   };
 
-  // UPLOAD PHOTO
-  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+  // UPLOAD PHOTO VIA POST /api/customer/profile-image
+  const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
 
-    if (!file) return;
+    if (!file || isUploadingImage) return;
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setError("Please select a JPG, PNG, or WebP image.");
-      event.target.value = "";
       return;
     }
 
-    if (file.size > 2 * 1024 * 1024) {
-      setError("Please select an image smaller than 2MB.");
-      event.target.value = "";
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Please select an image smaller than 5MB.");
       return;
     }
 
-    const reader = new FileReader();
+    setIsUploadingImage(true);
+    setError("");
+    setSaved(false);
 
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        updateField("image", reader.result);
-      } else {
-        setError("Unable to read the selected image.");
+    try {
+      const res = await authService.uploadProfileImage(file);
+      if (!res?.profileImg) {
+        throw new Error("Server did not return a profile image URL.");
       }
-    };
 
-    reader.onerror = () => {
-      setError("Failed to load the image. Please try again.");
-    };
+      const nextImage = res.profileImg;
+      setProfile((prev) => ({ ...prev, image: nextImage }));
+      setOriginalProfile((prev) => ({ ...prev, image: nextImage }));
 
-    reader.readAsDataURL(file);
-    event.target.value = "";
+      try {
+        const stored = localStorage.getItem(PROFILE_STORAGE_KEY);
+        const parsed = stored ? JSON.parse(stored) : {};
+        localStorage.setItem(
+          PROFILE_STORAGE_KEY,
+          JSON.stringify({ ...parsed, image: nextImage }),
+        );
+        window.dispatchEvent(new Event("profile-updated"));
+      } catch {
+        // Ignore storage errors
+      }
+
+      setSaved(true);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to upload profile image. Please try again.",
+      );
+    } finally {
+      setIsUploadingImage(false);
+    }
   };
 
   // SAVE PROFILE
@@ -282,10 +325,10 @@ export default function EditProfilePage() {
                 type="text"
                 autoComplete="name"
                 value={profile.name}
-                onChange={(event) => updateField("name", event.target.value)}
-                placeholder="Enter your full name"
-                className={inputClass}
-                required
+                readOnly
+                disabled
+                placeholder="Full name"
+                className={`${inputClass} cursor-not-allowed bg-[#f6efe4] text-gray-600`}
               />
             </div>
 
@@ -301,55 +344,10 @@ export default function EditProfilePage() {
                 inputMode="numeric"
                 autoComplete="tel-national"
                 value={profile.phone}
-                onChange={(event) =>
-                  updateField(
-                    "phone",
-                    event.target.value.replace(/\D/g, "").slice(0, 10),
-                  )
-                }
-                placeholder="Enter your mobile number"
-                className={inputClass}
-                maxLength={10}
-                pattern="[0-9]{10}"
-                required
-              />
-
-              <p className="mt-1.5 text-xs text-[#9a8879]">
-                Enter exactly 10 digits.
-              </p>
-            </div>
-
-            {/* EMAIL ADDRESS */}
-            <div>
-              <label htmlFor="email" className={labelClass}>
-                Email Address
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                value={profile.email}
-                onChange={(event) => updateField("email", event.target.value)}
-                placeholder="Enter your email address"
-                className={inputClass}
-              />
-            </div>
-
-            {/* CITY */}
-            <div>
-              <label htmlFor="city" className={labelClass}>
-                City
-              </label>
-
-              <input
-                id="city"
-                type="text"
-                autoComplete="address-level2"
-                value={profile.city}
-                onChange={(event) => updateField("city", event.target.value)}
-                placeholder="Enter your city"
-                className={inputClass}
+                readOnly
+                disabled
+                placeholder="Mobile number"
+                className={`${inputClass} cursor-not-allowed bg-[#f6efe4] text-gray-600`}
               />
             </div>
 
@@ -374,17 +372,7 @@ export default function EditProfilePage() {
               </div>
             )}
 
-            {/* SAVE BUTTON */}
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={!isLoaded || !hasChanges || isSaving}
-                className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#a71919] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-[#8f1414] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a71919] focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 disabled:shadow-none sm:w-auto"
-              >
-                <Save size={16} />
-                <span>{isSaving ? "Saving..." : "Save Changes"}</span>
-              </button>
-            </div>
+            {/* Profile details are read-only; only profile image can be updated */}
           </form>
         </div>
 

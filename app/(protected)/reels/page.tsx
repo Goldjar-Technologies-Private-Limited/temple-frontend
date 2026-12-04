@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Film } from "lucide-react";
 import { useReels } from "@/hooks/temple/reels/useReels";
 import { reelsService } from "@/services/temple/reels.service";
+import TempleLoader from "@/components/common/TempleLoader";
 
 interface DisplayReel {
   id: number;
@@ -19,7 +20,7 @@ interface DisplayReel {
 
 export default function Reels() {
   const router = useRouter();
-  const { data: reelsRes } = useReels(1, 20);
+  const { data: reelsRes, isLoading, error, refetch } = useReels(1, 20);
 
   const reels: DisplayReel[] = useMemo(() => {
     const apiList = reelsRes?.data?.data;
@@ -268,7 +269,35 @@ export default function Reels() {
             transform: `translateY(calc(-${current * 100}% + ${dragOffset}px))`,
           }}
         >
-          {reels.map((reel, index) => {
+          {isLoading ? (
+            <div className="flex h-full w-full items-center justify-center bg-[#080605]">
+              <TempleLoader message="Loading Reels..." />
+            </div>
+          ) : error ? (
+            <div className="flex h-full w-full flex-col items-center justify-center px-6 text-center">
+              <p className="text-base font-semibold text-red-400">
+                Unable to load reels right now.
+              </p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="mt-4 rounded-xl bg-[#8c1717] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#6c1111]"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : reels.length === 0 ? (
+            <div className="flex h-full w-full flex-col items-center justify-center px-6 text-center">
+              <div className="mb-4 grid h-16 w-16 place-items-center rounded-full border border-white/15 bg-white/5 text-[#d8bd89]">
+                <Film className="h-8 w-8" />
+              </div>
+              <h2 className="text-xl font-bold text-white">No Reels Yet</h2>
+              <p className="mt-2 max-w-xs text-sm text-white/70">
+                There are no reels available right now. Please check back later.
+              </p>
+            </div>
+          ) : (
+            reels.map((reel, index) => {
             const isLiked = !!likedMap[reel.id];
             const displayLikes = likesCountMap[reel.id] ?? reel.likesCount;
             const isPlaying = playing[index] ?? true;
@@ -384,7 +413,8 @@ export default function Reels() {
                 </div>
               </section>
             );
-          })}
+          })
+          )}
         </div>
       </div>
     </main>

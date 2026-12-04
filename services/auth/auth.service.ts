@@ -113,11 +113,39 @@ export const authService = {
     loginId?: number;
     name?: string;
     phone?: string;
-    email?: string;
+    email?: string | null;
     address?: string | null;
+    profileImg?: string | null;
   }> => {
     return apiClient("/api/customer/basic-details", {
       method: "GET",
     });
+  },
+
+  uploadProfileImage: async (
+    file: File,
+  ): Promise<{ message: string; profileImg: string }> => {
+    const formData = new FormData();
+    formData.append("image", file);
+    return apiClient<{ message: string; profileImg: string }>(
+      "/api/customer/profile-image",
+      {
+        method: "POST",
+        body: formData,
+      },
+    );
+  },
+
+  deleteProfileImage: async (): Promise<{
+    message?: string;
+    profileImg?: string | null;
+  }> => {
+    return apiClient<{ message?: string; profileImg?: string | null }>(
+      "/api/customer/profile-image",
+      {
+        method: "POST",
+        body: JSON.stringify({ image: null }),
+      },
+    );
   },
 };
