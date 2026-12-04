@@ -100,6 +100,11 @@ export default function SevaDetail() {
       setAmountError("Unable to continue. Please try again.");
     }
   };
+  const toTitleCase = (text: string = "") => {
+  return text
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+};
 
   return (
     <PullToRefresh
@@ -120,7 +125,7 @@ export default function SevaDetail() {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = "/images/fallback.png";
                   }}
-                  className="block h-auto w-full max-w-full aspect-[16/10] object-cover object-center transition-transform duration-500 group-hover:scale-[1.02] sm:aspect-[16/9] xl:aspect-[4/3]"
+                  className="block h-auto w-full max-w-full aspect-[16/10] object-cover object-center transition-transform duration-500 group-hover:scale-[1.02] sm:aspect-[16/9] xl:aspect-[4/3.5]"
                 />
                 <div
                   aria-hidden="true"
@@ -133,13 +138,13 @@ export default function SevaDetail() {
             <div className="box-border w-full min-w-0 rounded-[15px] border border-[#eadbc5] bg-[#fffdf8] p-3.5 shadow-[0_8px_30px_rgba(80,40,10,0.045)] min-[375px]:p-4 sm:rounded-[19px] sm:p-5 md:p-6 xl:rounded-[22px] xl:p-6 2xl:p-9">
               <div className="min-w-0 border-b border-[#efe5d7] pb-4 sm:pb-5">
                 <h2 className="break-words text-[24px] font-bold leading-tight text-[#641010] min-[375px]:text-[26px] sm:text-[30px] xl:text-[34px] 2xl:text-[40px]">
-                  {title}
+                  {toTitleCase(title)}
                 </h2>
                 <p className="mt-2 break-words text-[12px] leading-5 text-[#806f63] sm:text-sm sm:leading-6">
-                  {subtitle}
+                  {toTitleCase(subtitle)}
                 </p>
                 <p className="mt-3 break-words text-[12px] leading-5 text-[#776d65] sm:mt-4 sm:text-sm sm:leading-6">
-                  {description}
+                  {toTitleCase(description)}
                 </p>
               </div>
 
@@ -255,7 +260,7 @@ export default function SevaDetail() {
                     Your offering
                   </p>
                   <p className="mt-1 break-words text-[11px] font-semibold text-[#514035] sm:text-sm">
-                    {title}
+                    {toTitleCase(title)}
                   </p>
                 </div>
                 <p className="shrink-0 whitespace-nowrap text-[20px] font-bold text-[#641010] min-[375px]:text-[22px] sm:text-[26px]">

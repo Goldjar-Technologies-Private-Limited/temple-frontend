@@ -33,6 +33,10 @@ const optionButton =
 const paymentButton =
   "flex min-h-[62px] min-w-0 items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all sm:min-h-[68px] sm:px-4";
 
+const toTitleCase = (text: string = "") => {
+  return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
 function SectionTitle({ children }: { children: ReactNode }) {
   return <h3 className={sectionTitle}>{children}</h3>;
 }
@@ -278,7 +282,7 @@ function Summary({
       </span>
 
       <h2 className="mt-2 break-words text-xl text-[#641010] sm:text-2xl">
-        {seva}
+        {toTitleCase(seva)}
       </h2>
 
       <SummaryRow

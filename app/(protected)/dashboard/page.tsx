@@ -246,6 +246,9 @@ export default function Dashboard() {
       router.push(item.route);
     }
   };
+  const toTitleCase = (text: string = "") => {
+  return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+};
 
   /* =======================================================
      UI
@@ -316,7 +319,7 @@ export default function Dashboard() {
               </div>
 
               <strong className="block truncate text-xs sm:text-sm lg:text-base">
-                {activeOrNextDarshan.title}
+                {toTitleCase(activeOrNextDarshan.title)}
               </strong>
 
               <span className="mt-1 block text-[9px] text-[#81766d] sm:text-[10px] lg:text-xs">

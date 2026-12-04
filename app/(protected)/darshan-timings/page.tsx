@@ -109,7 +109,7 @@ function StatusBadge({
     upcoming: t("upcoming"),
     completed: t("completed"),
   };
-
+ 
   return (
     <span
       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${styles[status]}`}
@@ -226,6 +226,10 @@ export default function DarshanTimings() {
   if (apiLoading) {
     return <TempleLoader message="Fetching Sacred Darshan Timings..." fullScreen />;
   }
+   const toTitleCase = (text: string = "") => {
+  return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
@@ -244,7 +248,7 @@ export default function DarshanTimings() {
 
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="truncate text-base font-bold text-[#8c1717] sm:text-xl lg:text-2xl">
-                  {currentDarshan.title}
+                  {toTitleCase(currentDarshan.title)}
                 </h1>
 
                 <StatusBadge
@@ -374,7 +378,7 @@ export default function DarshanTimings() {
                     </div>
 
                     <h2 className="truncate text-base font-bold text-[#40342c] sm:text-lg">
-                      {darshan.title}
+                      {toTitleCase(darshan.title)}
                     </h2>
 
                     <p className="mt-1 truncate text-xs text-[#938476]">

@@ -214,6 +214,9 @@ export default function PrasadamPage() {
     return <TempleLoader message="Fetching Temple Prasad..." fullScreen />;
   }
 
+    const toTitleCase = (text: string = "") => {
+    return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+  };
   /* RENDER */
 
   return (
@@ -315,24 +318,25 @@ export default function PrasadamPage() {
 
                     <div className="flex items-start justify-between gap-1">
                       <h3
-                        title={product.name}
+                        title={toTitleCase(product.name)}
                         className="min-w-0 flex-1 line-clamp-2 text-xs font-semibold leading-4 text-[#252525] sm:text-sm sm:leading-[18px]"
                       >
-                        {product.name}
+                        {toTitleCase(product.name)}
                       </h3>
 
                       <span className="shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[8px] font-semibold sm:text-[9px] bg-amber-50 text-amber-700">
-                        {product.category || "Mahaprasad"}
+                        {toTitleCase(product.category || "Mahaprasad")}
                       </span>
                     </div>
 
                     {/* DESCRIPTION */}
 
                     <p
-                      title={product.description}
+                      title={toTitleCase(product.description)}
                       className="mt-0.5 line-clamp-1 min-h-[14px] text-[10px] leading-[14px] text-gray-500 sm:text-[11px]"
                     >
-                      {product.description}
+                      {toTitleCase(product.description)
+                      }
                     </p>
 
                     {/* WEIGHT */}

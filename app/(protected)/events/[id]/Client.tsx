@@ -105,6 +105,9 @@ export default function EventDetailsPage() {
       "noopener,noreferrer"
     );
   };
+    const toTitleCase = (text: string = "") => {
+    return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+  };
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
@@ -130,7 +133,7 @@ export default function EventDetailsPage() {
           <span className="text-[#c8b5a0]">/</span>
 
           <span className="max-w-[300px] truncate font-semibold text-[#5d4339]">
-            {apiEvent.title}
+            {toTitleCase((apiEvent.title))}
           </span>
         </div>
 
@@ -181,13 +184,13 @@ export default function EventDetailsPage() {
                 </div>
 
                 <h1 className="text-2xl font-black leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl lg:text-5xl xl:text-6xl">
-                  {apiEvent.title}
+                  {toTitleCase(apiEvent.title)}
                 </h1>
 
                 <div className="mt-4 h-px w-16 bg-[#e6b95e] sm:mt-5 sm:w-20" />
 
                 <p className="mt-4 max-w-3xl text-xs leading-6 text-white/85 sm:mt-5 sm:text-sm sm:leading-7 lg:text-base">
-                  {apiEvent.shortDescription}
+                  {toTitleCase((apiEvent.shortDescription))}
                 </p>
 
                 <div className="mt-6 flex flex-wrap gap-2.5 sm:gap-3">
@@ -233,7 +236,7 @@ export default function EventDetailsPage() {
 
                   <div className="space-y-4">
                     <p className="text-sm leading-7 text-[#66574f] sm:text-base sm:leading-8">
-                      {apiEvent.about_event}
+                      {toTitleCase((apiEvent.about_event))}
                     </p>
 
                     <p className="text-sm leading-7 text-[#66574f] sm:text-base sm:leading-8">
@@ -249,7 +252,7 @@ export default function EventDetailsPage() {
             {/* 2. MOBILE / TABLET ONLY: EVENT INFO & SHARE CARDS */}
             <div className="block lg:hidden space-y-5">
               <EventInfoCard
-                title={apiEvent.title}
+                title={toTitleCase((apiEvent.title))}
                 date={dateDisplay}
                 time={timeDisplay}
                 location={apiEvent.venue?.address || "Shri Govardhannath Haveli"}
@@ -396,12 +399,12 @@ export default function EventDetailsPage() {
                     </p>
 
                     <h3 className="break-words text-lg font-bold text-white sm:text-xl lg:text-2xl">
-                      {apiEvent.venue?.name || "Shri Govardhannath Haveli"}
+                      {toTitleCase(apiEvent.venue?.name || "Shri Govardhannath Haveli")}
                     </h3>
 
                     <div className="flex items-start gap-2 text-xs leading-5 text-white/70 sm:text-sm sm:leading-6">
                       <MapPin className="mt-0.5 h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
-                      <span>{apiEvent.venue?.address || "Shri Govardhannath Haveli, Main Mandir Complex"}</span>
+                      <span>{toTitleCase(apiEvent.venue?.address || "Shri Govardhannath Haveli, Main Mandir Complex")}</span>
                     </div>
                   </div>
 
@@ -459,7 +462,9 @@ export default function EventDetailsPage() {
 /* =============================================================
    REUSABLE EVENT CARDS
 ============================================================= */
-
+ const toTitleCase = (text: string = "") => {
+  return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+};
 function EventInfoCard({
   title,
   date,
@@ -482,7 +487,7 @@ function EventInfoCard({
           Event Information
         </p>
 
-        <h3 className="mt-2 text-xl font-bold">{title}</h3>
+        <h3 className="mt-2 text-xl font-bold">{toTitleCase(title)}</h3>
       </div>
 
       <div className="divide-y divide-[#f0e5d6]">

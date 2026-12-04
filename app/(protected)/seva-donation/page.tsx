@@ -7,7 +7,6 @@ import { useSevas } from "@/hooks/temple/seva/useSeva";
 import PullToRefresh from "@/components/PullToRefresh";
 import TempleLoader from "@/components/common/TempleLoader";
 
-
 export default function SevaDonation() {
   const router = useRouter();
   const { t } = useLanguage();
@@ -53,6 +52,12 @@ export default function SevaDonation() {
       route: `/seva-donation/seva/${s.id}`,
     }));
   }, [apiSevas, selectedCategory]);
+
+  const toTitleCase = (text: string = "") => {
+  return text
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+};
 
   return (
     <PullToRefresh
@@ -108,7 +113,8 @@ export default function SevaDonation() {
                   className="group flex min-h-[84px] w-full min-w-0 items-center overflow-hidden rounded-[13px] border border-[#eadfd2] bg-[#fffdf9] p-2 text-left shadow-[0_3px_12px_rgba(97,45,25,0.045)] transition duration-300 hover:-translate-y-0.5 hover:border-[#dfc9ad] hover:shadow-[0_12px_35px_rgba(97,45,25,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a71919] focus-visible:ring-offset-2 active:scale-[0.99] sm:min-h-[100px] sm:rounded-[16px] sm:p-3 lg:min-h-[106px] xl:min-h-[112px] xl:p-3.5"
                 >
                   {/* IMAGE */}
-                  <div className="relative flex aspect-square h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl sm:h-[100px] sm:w-[100px] lg:h-[120px] lg:w-[120px]">
+                  {/* IMAGE */}
+                  <div className="relative !h-[120px] !w-[120px] !min-h-[120px] !min-w-[120px] shrink-0 overflow-hidden rounded-xl">
                     <img
                       src={seva.image || "/images/fallback.png"}
                       alt={seva.title}
@@ -117,17 +123,17 @@ export default function SevaDonation() {
                         e.currentTarget.onerror = null;
                         e.currentTarget.src = "/images/fallback.png";
                       }}
-                      className="h-full w-full rounded-lg object-cover object-center"
+                      className="!absolute !inset-0 !block !h-full !w-full !max-w-none object-cover object-center"
                     />
                   </div>
 
                   {/* TITLE AND DESCRIPTION */}
                   <div className="min-w-0 flex-1 overflow-hidden px-2 sm:px-3 lg:px-3.5">
                     <h2 className="break-words text-[13px] font-bold leading-snug text-[#332820] min-[375px]:text-sm sm:text-base md:text-sm lg:text-base xl:text-[17px]">
-                      {seva.title}
+                     {toTitleCase(seva.title)}
                     </h2>
                     <p className="mt-1 line-clamp-2 break-words text-[10px] leading-4 text-[#8a8077] sm:text-[11px] sm:leading-[18px] lg:text-xs">
-                      {seva.subtitle}
+                    {toTitleCase(seva.subtitle)}
                     </p>
                   </div>
 

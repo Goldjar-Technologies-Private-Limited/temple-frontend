@@ -24,11 +24,7 @@ interface UnifiedEventItem {
 ========================================================= */
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="min-w-0 break-words text-[#641010]">
-      {children}
-    </h2>
-  );
+  return <h2 className="min-w-0 break-words text-[#641010]">{children}</h2>;
 }
 
 /* =========================================================
@@ -46,6 +42,10 @@ function EventCard({
 }) {
   const displayTitle = event.titleKey ? t(event.titleKey) : event.title;
   const displayDate = event.dateKey ? t(event.dateKey) : event.dateDisplay;
+
+  const toTitleCase = (text: string = "") => {
+    return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+  };
 
   return (
     <button
@@ -139,7 +139,7 @@ function EventCard({
                 2xl:text-xl
               "
             >
-              {displayTitle}
+              {toTitleCase(displayTitle)}
             </span>
           </SectionTitle>
 
@@ -159,9 +159,7 @@ function EventCard({
               ◷
             </span>
 
-            <span className="min-w-0 break-words">
-              {displayDate}
-            </span>
+            <span className="min-w-0 break-words">{displayDate}</span>
           </div>
         </div>
 
@@ -196,11 +194,7 @@ function EventCard({
    EMPTY EVENTS
 ========================================================= */
 
-function EmptyEvents({
-  t,
-}: {
-  t: (key: TranslationKey) => string;
-}) {
+function EmptyEvents({ t }: { t: (key: TranslationKey) => string }) {
   return (
     <div
       className="
@@ -271,7 +265,11 @@ export default function Events() {
   const { t } = useLanguage();
 
   const [tab, setTab] = useState<EventTab>("upcoming");
-  const { events: apiEvents, loading: apiLoading, refresh } = useCustomerEvents(tab);
+  const {
+    events: apiEvents,
+    loading: apiLoading,
+    refresh,
+  } = useCustomerEvents(tab);
 
   const handleRefresh = useCallback(async () => {
     await refresh();
@@ -290,6 +288,10 @@ export default function Events() {
     return [];
   }, [apiEvents]);
 
+  const toTitleCase = (text: string = "") => {
+    return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+  };
+
   return (
     <PullToRefresh onRefresh={handleRefresh}>
       <main
@@ -305,14 +307,14 @@ export default function Events() {
         lg:pb-12
       "
       >
-      {/* PAGE CONTAINER
+        {/* PAGE CONTAINER
           Mobile: full width
           Tablet: comfortable horizontal padding
           Desktop: leaves room for a fixed 92px sidebar
       */}
 
-      <div
-        className="
+        <div
+          className="
           mx-auto w-full min-w-0
           max-w-[1800px]
           px-3
@@ -324,48 +326,48 @@ export default function Events() {
           xl:px-9
           2xl:px-12
         "
-      >
-        {/* PAGE INTRO */}
+        >
+          {/* PAGE INTRO */}
 
-        <header className="mx-auto w-full max-w-[1000px] pt-5 sm:pt-7 lg:pt-8">
-          <div className="text-center">
-            <span className="text-[10px] font-bold uppercase tracking-[2px] text-[#c99435] sm:text-xs">
-              Temple celebrations
-            </span>
+          <header className="mx-auto w-full max-w-[1000px] pt-5 sm:pt-7 lg:pt-8">
+            <div className="text-center">
+              <span className="text-[10px] font-bold uppercase tracking-[2px] text-[#c99435] sm:text-xs">
+                Temple celebrations
+              </span>
 
-            <h1 className="mt-2 text-2xl font-bold leading-tight text-[#641010] sm:text-3xl md:text-4xl">
-              {tab === "past" ? "Past Events" : t("upcoming")}
-            </h1>
+              <h1 className="mt-2 text-2xl font-bold leading-tight text-[#641010] sm:text-3xl md:text-4xl">
+                {tab === "past" ? "Past Events" : t("upcoming")}
+              </h1>
 
-            <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#8a8077] sm:text-sm">
-              Discover upcoming celebrations and revisit past events.
-            </p>
-          </div>
-        </header>
+              <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#8a8077] sm:text-sm">
+                Discover upcoming celebrations and revisit past events.
+              </p>
+            </div>
+          </header>
 
-        {/* TABS */}
+          {/* TABS */}
 
-        <div
-          role="group"
-          aria-label="Filter events"
-          className="
+          <div
+            role="group"
+            aria-label="Filter events"
+            className="
             mx-auto mt-5 grid w-full max-w-[520px]
             grid-cols-2 gap-1 rounded-xl
             border border-[#eadbc5] bg-[#fffdf8] p-1
             shadow-[0_4px_15px_rgba(82,48,18,0.04)]
             sm:mt-7
           "
-        >
-          {(["upcoming", "past"] as EventTab[]).map((item) => {
-            const active = tab === item;
+          >
+            {(["upcoming", "past"] as EventTab[]).map((item) => {
+              const active = tab === item;
 
-            return (
-              <button
-                key={item}
-                type="button"
-                onClick={() => setTab(item)}
-                aria-pressed={active}
-                className={`
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setTab(item)}
+                  aria-pressed={active}
+                  className={`
                   min-w-0 rounded-lg px-2
                   h-10 sm:h-11
                   text-xs font-bold capitalize
@@ -379,23 +381,25 @@ export default function Events() {
                       : "text-[#776d65] hover:bg-[#fff1e7] hover:text-[#a71919]"
                   }
                 `}
-              >
-                {t(item)}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* EVENTS GRID */}
-
-        {apiLoading ? (
-          <div className="mt-10">
-            <TempleLoader message="Fetching Temple Events..." />
+                >
+                  {t(item)}
+                </button>
+              );
+            })}
           </div>
-        ) : (
-          <section
-            aria-label={tab === "upcoming" ? "Upcoming events" : "Past events"}
-            className="
+
+          {/* EVENTS GRID */}
+
+          {apiLoading ? (
+            <div className="mt-10">
+              <TempleLoader message="Fetching Temple Events..." />
+            </div>
+          ) : (
+            <section
+              aria-label={
+                tab === "upcoming" ? "Upcoming events" : "Past events"
+              }
+              className="
               mt-4 grid min-w-0 grid-cols-1
               items-stretch gap-4
               sm:mt-5 sm:grid-cols-2 sm:gap-5
@@ -403,27 +407,27 @@ export default function Events() {
               xl:grid-cols-3
               2xl:grid-cols-4 2xl:gap-7
             "
-          >
-            {visibleEvents.length > 0 ? (
-              visibleEvents.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  t={t}
-                  onClick={() => router.push(`/events/${event.id}`)}
-                />
-              ))
-            ) : (
-              <EmptyEvents t={t} />
-            )}
-          </section>
-        )}
+            >
+              {visibleEvents.length > 0 ? (
+                visibleEvents.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    t={t}
+                    onClick={() => router.push(`/events/${event.id}`)}
+                  />
+                ))
+              ) : (
+                <EmptyEvents t={t} />
+              )}
+            </section>
+          )}
 
-        {/* BOTTOM DECORATION */}
+          {/* BOTTOM DECORATION */}
 
-        <Decoration />
-      </div>
-    </main>
-  </PullToRefresh>
+          <Decoration />
+        </div>
+      </main>
+    </PullToRefresh>
   );
 }
