@@ -288,10 +288,6 @@ export default function Events() {
     return [];
   }, [apiEvents]);
 
-  const toTitleCase = (text: string = "") => {
-    return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
-  };
-
   return (
     <PullToRefresh onRefresh={handleRefresh}>
       <main

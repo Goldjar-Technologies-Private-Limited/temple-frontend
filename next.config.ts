@@ -37,6 +37,7 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  devIndicators: false,
   // Next.js 15+ & 16+ Turbopack security blocks WebSocket /_next/hmr from cross-origin LAN devices
   // unless the origin is declared in allowedDevOrigins.
   allowedDevOrigins,

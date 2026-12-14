@@ -1,3 +1,4 @@
+import axios, { type AxiosRequestConfig, type Method } from "axios";
 import { authService } from "@/services/auth/auth.service";
 
 /**
@@ -14,7 +15,12 @@ export const getApiBaseUrl = (): string => {
   return "https://api.goldjar.in";
 };
 
-export async function apiClient<T>(endpoint: string, options?: RequestInit): Promise<T> {
+export const axiosInstance = axios.create();
+
+export async function apiClient<T>(
+  endpoint: string,
+  options?: RequestInit,
+): Promise<T> {
   const baseUrl = getApiBaseUrl();
   const url = `${baseUrl.replace(/\/+$/, "")}/${endpoint.replace(/^\/+/, "")}`;
 
@@ -24,6 +30,7 @@ export async function apiClient<T>(endpoint: string, options?: RequestInit): Pro
     typeof FormData !== "undefined" && options?.body instanceof FormData;
 
   const headers: Record<string, string> = {
+    Origin: "https://temple.in",
     ...(isFormData ? {} : { "Content-Type": "application/json" }),
     ...(options?.headers as Record<string, string>),
   };
@@ -32,29 +39,52 @@ export async function apiClient<T>(endpoint: string, options?: RequestInit): Pro
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(url, {
-    ...options,
-    headers,
-  });
-
-  if (!res.ok) {
-    let errorMsg = `Request failed with status ${res.status}`;
+  let data: unknown = options?.body;
+  if (typeof options?.body === "string" && !isFormData) {
     try {
-      const errorJson = await res.json();
-      if (errorJson?.message) {
-        errorMsg = errorJson.message;
-      }
-    } catch (_) {}
-
-    if (res.status === 401 || res.status === 403) {
-      authService.removeToken();
-      if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
-        window.location.replace("/login");
-      }
+      data = JSON.parse(options.body);
+    } catch {
+      data = options.body;
     }
-
-    throw new Error(errorMsg);
   }
 
-  return res.json();
+  const config: AxiosRequestConfig = {
+    url,
+    method: (options?.method || "GET") as Method,
+    headers,
+    data,
+    signal: options?.signal ?? undefined,
+    withCredentials: options?.credentials === "include",
+  };
+
+  try {
+    const response = await axiosInstance.request<T>(config);
+    return response.data;
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      const responseData = error.response?.data as
+        | { message?: string }
+        | undefined;
+      const errorMsg =
+        responseData?.message ||
+        (status
+          ? `Request failed with status ${status}`
+          : error.message || "Network request failed");
+
+      if (status === 401 || status === 403) {
+        authService.removeToken();
+        if (
+          typeof window !== "undefined" &&
+          !window.location.pathname.startsWith("/login")
+        ) {
+          window.location.replace("/login");
+        }
+      }
+
+      throw new Error(errorMsg);
+    }
+
+    throw error;
+  }
 }

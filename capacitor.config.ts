@@ -22,11 +22,11 @@ if (capEnv === "development") {
   serverUrl = explicitUrl;
   isCleartext = true;
 } else if (capEnv === "staging") {
-  serverUrl = explicitUrl || "https://staging.haveli.goldjar.in";
+  serverUrl = explicitUrl || "https://haveli.goldjar.in";
   isCleartext = false;
 } else {
   // Safe default: Production
-  serverUrl = "https://haveli.goldjar.in";
+  serverUrl = "https://vashihaveli.com";
   isCleartext = false;
 }
 
@@ -35,17 +35,22 @@ console.log("📱 [Govardhannath Frontend] Capacitor Configuration Loaded");
 console.log(`   • CAPACITOR_ENV         : ${capEnv}`);
 console.log(`   • Target Server URL     : ${serverUrl}`);
 console.log(`   • Cleartext (HTTP)      : ${isCleartext}`);
-console.log(`   • App ID                : com.govardhannath.haveli`);
+console.log(`   • App ID                : com.gj20`);
 console.log(`   • Web Directory         : out`);
 console.log("============================================================\n");
 
 const config: CapacitorConfig = {
-  appId: "com.govardhannath.haveli",
+  appId: "com.gj20",
   appName: "Shri Govardhannath Haveli",
   webDir: "out",
   server: {
     url: serverUrl,
     cleartext: isCleartext,
+  },
+  plugins: {
+    CapacitorHttp: {
+      enabled: true,
+    },
   },
 };
 
