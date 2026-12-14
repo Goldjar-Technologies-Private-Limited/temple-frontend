@@ -12,15 +12,20 @@
     "start": "next start",
     "lint": "eslint",
     "build:dev:debug": "node scripts/build-dev-debug.js && adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
-    "build:staging:debug": "node scripts/with-env.js staging npm run build && mkdir -p android/app/src/main/assets && CAPACITOR_ENV=staging npx cap sync android && cd android && ./gradlew assembleDebug && cd .. && node scripts/print-artifact-path.js apk-debug",
+    "build:staging:debug": "node scripts/with-env.js staging npm run build && mkdir -p android/app/src/main/assets && CAPACITOR_ENV=staging npx cap sync android && cd android && ./gradlew assembleDebug && cd .. && node scripts/print-artifact-path.js apk-debug && adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
     "build:staging:apk": "node scripts/with-env.js staging npm run build && mkdir -p android/app/src/main/assets && CAPACITOR_ENV=staging npx cap sync android && cd android && ./gradlew assembleRelease && cd .. && node scripts/print-artifact-path.js apk-release",
     "build:staging:aab": "node scripts/with-env.js staging npm run build && mkdir -p android/app/src/main/assets && CAPACITOR_ENV=staging npx cap sync android && cd android && ./gradlew bundleRelease && cd .. && node scripts/print-artifact-path.js aab-release",
-    "build:production:debug": "node scripts/with-env.js production npm run build && mkdir -p android/app/src/main/assets && CAPACITOR_ENV=production npx cap sync android && cd android && ./gradlew assembleDebug && cd .. && node scripts/print-artifact-path.js apk-debug",
+    "build:production:debug": "node scripts/with-env.js production npm run build && mkdir -p android/app/src/main/assets && CAPACITOR_ENV=production npx cap sync android && cd android && ./gradlew assembleDebug && cd .. && node scripts/print-artifact-path.js apk-debug && adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
     "build:production:apk": "node scripts/with-env.js production npm run build && mkdir -p android/app/src/main/assets && CAPACITOR_ENV=production npx cap sync android && cd android && ./gradlew assembleRelease && cd .. && node scripts/print-artifact-path.js apk-release",
     "build:production:aab": "node scripts/with-env.js production npm run build && mkdir -p android/app/src/main/assets && CAPACITOR_ENV=production npx cap sync android && cd android && ./gradlew bundleRelease && cd .. && node scripts/print-artifact-path.js aab-release",
     "build:debug": "npm run build:production:debug",
     "build:apk": "npm run build:production:apk",
-    "build:aab": "npm run build:production:aab"
+    "build:aab": "npm run build:production:aab",
+    "build:staging:ios": "node scripts/with-env.js staging npm run build && CAPACITOR_ENV=staging npx cap sync ios",
+    "build:production:ios": "node scripts/with-env.js production npm run build && CAPACITOR_ENV=production npx cap sync ios",
+    "open:staging:ios": "npm run build:staging:ios && npx cap open ios",
+    "open:production:ios": "npm run build:production:ios && npx cap open ios",
+    "build:ios": "npm run build:production:ios"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.2",

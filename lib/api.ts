@@ -1,5 +1,6 @@
 import axios, { type AxiosRequestConfig, type Method } from "axios";
 import { authService } from "@/services/auth/auth.service";
+import { Capacitor } from "@capacitor/core";
 
 /**
  * Resolves API Base URL for Temple Customer Frontend based on NEXT_PUBLIC_ENV
@@ -16,6 +17,18 @@ export const getApiBaseUrl = (): string => {
 };
 
 export const axiosInstance = axios.create();
+
+axiosInstance.interceptors.request.use((config) => {
+  console.log("🚀 ACTUAL AXIOS REQUEST", {
+    url: config.url,
+    method: config.method,
+    origin: config.headers?.get("Origin"),
+    referer: config.headers?.get("Referer"),
+    headers: config.headers,
+  });
+
+  return config;
+});
 
 export async function apiClient<T>(
   endpoint: string,
@@ -58,6 +71,15 @@ export async function apiClient<T>(
   };
 
   try {
+    console.log("🔍 LOGIN API REQUEST DEBUG", {
+      url: config.url,
+      method: config.method,
+      headers: config.headers,
+      data: config.data,
+      platform: Capacitor.getPlatform(),
+      isNative: Capacitor.isNativePlatform(),
+    });
+
     const response = await axiosInstance.request<T>(config);
     return response.data;
   } catch (error: unknown) {

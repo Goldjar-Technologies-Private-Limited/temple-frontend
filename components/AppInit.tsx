@@ -19,6 +19,12 @@ export default function AppInit() {
       "color: #c99435; font-weight: bold;",
     );
 
+    console.log("[Environment Debug]", {
+      NEXT_PUBLIC_ENV: process.env.NEXT_PUBLIC_ENV,
+      NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+      NODE_ENV: process.env.NODE_ENV,
+    });
+
     let disposed = false;
     let backListenerHandle: { remove: () => Promise<void> } | null = null;
     let lastBackPressTime = 0;
