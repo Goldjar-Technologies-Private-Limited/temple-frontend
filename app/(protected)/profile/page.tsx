@@ -253,11 +253,11 @@ export default function EditProfilePage() {
                     <img
                       src={profile.image}
                       alt="Profile photo preview"
-                      className="block h-full w-full object-cover transition-all duration-300 group-hover:blur-sm"
+                      className="block h-full w-full object-cover transition-all duration-300 "
                     />
 
                     {/* BLACK OVERLAY + DELETE ICON */}
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/30 group-hover:opacity-100">
+                    {/* <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/30 group-hover:opacity-100">
                       <button
                         type="button"
                         onClick={handleImageDelete}
@@ -267,7 +267,7 @@ export default function EditProfilePage() {
                       >
                         <Trash2 size={19} />
                       </button>
-                    </div>
+                    </div> */}
                   </>
                 ) : (
                   <div className="grid h-full w-full place-items-center text-[#a71919]">
