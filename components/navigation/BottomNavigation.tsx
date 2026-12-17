@@ -96,7 +96,7 @@ export default function BottomNavigation({ onProfileClick }: Props) {
 
       <nav
         aria-label="Bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-50 box-border grid grid-cols-5 h-[60px] sm:h-[68px] pb-[env(safe-area-inset-bottom)] border-t border-[#eadbc5]/70 bg-[#fffdf8]/95 backdrop-blur-xl shadow-[0_-4px_20px_rgba(80,40,10,0.08)] lg:hidden select-none"
+        className="fixed inset-x-0 bottom-0 z-50 box-border grid grid-cols-5 h-[calc(60px+var(--safe-bottom))] sm:h-[calc(68px+var(--safe-bottom))] pb-[var(--safe-bottom)] border-t border-[#eadbc5]/70 bg-[#fffdf8]/95 backdrop-blur-xl shadow-[0_-4px_20px_rgba(80,40,10,0.08)] lg:hidden select-none"
       >
         {NAV_ITEMS.map((item) => {
           const active = isNavItemActive(item, pathname);

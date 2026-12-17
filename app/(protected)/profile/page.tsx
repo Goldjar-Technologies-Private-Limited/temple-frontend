@@ -3,7 +3,7 @@
 import type { ChangeEvent, FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Check, Trash2, UserRound } from "lucide-react";
+import { Camera, Check, UserRound } from "lucide-react";
 import { defaultProfile, type ProfileData } from "@/data/profile";
 import { authService } from "@/services/auth/auth.service";
 
@@ -89,11 +89,11 @@ export default function EditProfilePage() {
     JSON.stringify(profile) !== JSON.stringify(originalProfile);
 
   // UPDATE INPUTS
-  const updateField = (field: keyof ProfileData, value: string) => {
-    setProfile((current) => ({ ...current, [field]: value }));
-    setSaved(false);
-    setError("");
-  };
+  // const updateField = (field: keyof ProfileData, value: string) => {
+  //   setProfile((current) => ({ ...current, [field]: value }));
+  //   setSaved(false);
+  //   setError("");
+  // };
 
   // OPEN PHOTO PICKER
   const handleImageClick = () => {
@@ -101,36 +101,36 @@ export default function EditProfilePage() {
   };
 
   // DELETE PROFILE PHOTO (attempt image: null via API)
-  const handleImageDelete = async () => {
-    if (isUploadingImage) return;
-    setIsUploadingImage(true);
-    setError("");
-    setSaved(false);
+  // const handleImageDelete = async () => {
+  //   if (isUploadingImage) return;
+  //   setIsUploadingImage(true);
+  //   setError("");
+  //   setSaved(false);
 
-    try {
-      const res = await authService.deleteProfileImage();
-      if (res && (res.profileImg === null || res.profileImg === "")) {
-        updateField("image", "");
-        setOriginalProfile((prev) => ({ ...prev, image: "" }));
-        if (fileInputRef.current) {
-          fileInputRef.current.value = "";
-        }
-        setSaved(true);
-      } else {
-        setError(
-          "Profile image deletion is not supported by the server (image: null was not accepted).",
-        );
-      }
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to delete profile image. Server does not support image deletion.",
-      );
-    } finally {
-      setIsUploadingImage(false);
-    }
-  };
+  //   try {
+  //     const res = await authService.deleteProfileImage();
+  //     if (res && (res.profileImg === null || res.profileImg === "")) {
+  //       updateField("image", "");
+  //       setOriginalProfile((prev) => ({ ...prev, image: "" }));
+  //       if (fileInputRef.current) {
+  //         fileInputRef.current.value = "";
+  //       }
+  //       setSaved(true);
+  //     } else {
+  //       setError(
+  //         "Profile image deletion is not supported by the server (image: null was not accepted).",
+  //       );
+  //     }
+  //   } catch (err: unknown) {
+  //     setError(
+  //       err instanceof Error
+  //         ? err.message
+  //         : "Unable to delete profile image. Server does not support image deletion.",
+  //     );
+  //   } finally {
+  //     setIsUploadingImage(false);
+  //   }
+  // };
 
   // UPLOAD PHOTO VIA POST /api/customer/profile-image
   const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {

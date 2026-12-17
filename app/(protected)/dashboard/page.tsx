@@ -247,17 +247,20 @@ export default function Dashboard() {
     }
   };
   const toTitleCase = (text: string = "") => {
-  return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
-};
+    return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+  };
 
   /* =======================================================
      UI
   ======================================================= */
 
   return (
-    <main className="min-h-dvh w-full bg-[#fffaf0] pb-[84px] pt-[76px] text-[#40372f] sm:pt-[82px] lg:ml-[92px] lg:w-[calc(100%-92px)] lg:pb-10">
+    <main className="min-h-dvh w-full bg-[#fffaf0] pb-[84px] pt-[calc(76px+var(--safe-top))] text-[#40372f] sm:pt-[calc(82px+var(--safe-top))] lg:ml-[92px] lg:w-[calc(100%-92px)] lg:pb-10">
       {/* FIXED TOP HEADER CONTAINER */}
-      <div className="fixed inset-x-0 top-0 z-50 bg-[#fffaf0]/95 backdrop-blur-md lg:left-[92px]">
+      <div
+        className="fixed inset-x-0 top-0 z-50 bg-[#fffaf0]/95 backdrop-blur-md lg:left-[92px]"
+        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+      >
         <div className="mx-auto w-full max-w-[1800px] px-3 sm:px-5 md:px-6 lg:px-8 xl:px-10 2xl:px-12">
           <HomeHeader />
         </div>

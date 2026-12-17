@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -39,7 +38,9 @@ export default function Login() {
           typeof window !== "undefined"
             ? new URLSearchParams(window.location.search).get("from")
             : null;
-        router.push(fromParam ? `/otp?from=${encodeURIComponent(fromParam)}` : "/otp");
+        router.push(
+          fromParam ? `/otp?from=${encodeURIComponent(fromParam)}` : "/otp",
+        );
       } else {
         setError(response.message || "Failed to send OTP");
       }
@@ -55,7 +56,7 @@ export default function Login() {
     if (!mobile) {
       if (!IS_PRODUCTION) {
         console.log(
-          `[Auth Login] Empty mobile in ${APP_ENV} environment. Using default test mobile: ${DEFAULT_TEST_MOBILE}`
+          `[Auth Login] Empty mobile in ${APP_ENV} environment. Using default test mobile: ${DEFAULT_TEST_MOBILE}`,
         );
 
         setMobile(DEFAULT_TEST_MOBILE);
@@ -98,10 +99,8 @@ export default function Login() {
 
   return (
     <main className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#fffaf0_0%,#fff7e9_100%)] px-5 py-6 text-center text-[var(--text)] sm:px-6 sm:py-10">
-
       {/* LOGIN CARD */}
       <section className="relative z-10 mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-[390px] flex-col items-center pt-4 max-[360px]:px-0 sm:min-h-0 sm:max-w-[480px] sm:rounded-3xl sm:border sm:border-[var(--border)] sm:bg-[rgba(255,253,248,0.96)] sm:px-9 sm:py-9 sm:pt-9 sm:shadow-[0_18px_45px_rgba(83,48,14,0.1)] lg:max-w-[520px] lg:rounded-[28px] lg:px-[46px] lg:py-[42px] lg:shadow-[0_22px_55px_rgba(90,52,16,0.12)] xl:max-w-[560px] xl:px-[50px] xl:py-12">
-
         {/* ORNAMENT */}
         <img
           src="/images/login-ornament.png"
@@ -126,10 +125,8 @@ export default function Login() {
           noValidate
           className="flex w-full flex-1 flex-col sm:flex-initial"
         >
-
           {/* MOBILE INPUT */}
           <div className="flex h-[55px] w-full items-center rounded-[14px] border border-[#d3a653] bg-[#fffdf9] px-4 shadow-[0_4px_14px_rgba(107,61,13,0.05)] transition-all focus-within:border-[var(--maroon)] focus-within:shadow-[0_0_0_3px_rgba(167,25,25,0.08)] max-[360px]:h-[50px] max-[360px]:px-3 sm:h-[60px] lg:h-[62px] lg:rounded-[15px] lg:px-[18px] xl:h-16">
-
             <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-[var(--text)] max-[360px]:text-[13px] sm:text-[15px]">
               🇮🇳 +91
             </span>
@@ -161,7 +158,6 @@ export default function Login() {
 
           {/* BOTTOM ACTION */}
           <div className="mt-auto w-full pt-8 pb-[max(8px,env(safe-area-inset-bottom))] sm:mt-8 sm:pt-0 sm:pb-0 lg:mt-[34px]">
-
             {/* SEND OTP BUTTON */}
             <button
               type="submit"
@@ -179,9 +175,7 @@ export default function Login() {
 
             {/* REGISTER LINK */}
             <div className="mt-5 flex items-center justify-center gap-1.5 text-sm">
-              <span className="text-[var(--muted)]">
-                New Devotee?
-              </span>
+              <span className="text-[var(--muted)]">New Devotee?</span>
 
               <Link
                 href="/register"
@@ -200,7 +194,6 @@ export default function Login() {
             <small className="mt-3.5 block text-[11px] leading-[1.7] text-[#776c63] max-[360px]:text-[10px] lg:mt-4">
               {t("termsText")}
             </small>
-
           </div>
         </form>
       </section>
@@ -215,7 +208,6 @@ export default function Login() {
         aria-hidden="true"
         className="pointer-events-none absolute -right-7 bottom-5 h-[58px] w-[58px] rounded-full border border-[#d5b66d] opacity-20 sm:bottom-auto sm:right-6 sm:h-[90px] sm:w-[90px] sm:opacity-15 lg:bottom-9 lg:right-[30px] lg:h-[120px] lg:w-[120px] lg:opacity-[0.12]"
       />
-
     </main>
   );
 }
