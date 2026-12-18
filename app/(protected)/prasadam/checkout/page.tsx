@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useCustomerPrasadCart } from "@/hooks/temple/prasad/usePrasad";
 import { useDeliveryAddresses } from "@/hooks/temple/address/useAddresses";
 import { usePrasadOrders } from "@/hooks/temple/order/useOrders";
+import { openCashfreeSandboxCheckout } from "@/services/temple/cashfree.service";
+import { safeSessionStorageSet } from "@/utils/donationValidation";
+import { validateCreatePrasadOrderResult } from "@/utils/prasadOrderValidation";
 import { DeliveryAddress } from "@/models/temple/address.model";
 import { Plus, CheckCircle2 } from "lucide-react";
 
@@ -33,7 +36,6 @@ export default function CheckoutPage() {
   const {
     cart: apiCart,
     isLoading: apiCartLoading,
-    clearCart,
   } = useCustomerPrasadCart();
   const {
     addresses: savedAddresses,
@@ -271,59 +273,47 @@ export default function CheckoutPage() {
           : null;
 
       // Call Prasad Order Create API
-      let serverOrder: any = null;
+      let serverOrder = null;
       try {
-        serverOrder = await createOrder({
+        const returnUrl = `${window.location.origin}/prasadam/payment-status`;
+        const rawOrder = await createOrder({
           cartItemIds,
           deliveryAddressId: resolvedAddressId,
           customerComment: customerComment.trim() || undefined,
+          returnUrl,
+          paymentGateway: "CASHFREE",
         });
-      } catch (orderErr: any) {
-        console.error("Failed to place prasad order on server:", orderErr);
-        alert(orderErr?.message || "Failed to place order. Please try again.");
+        serverOrder = validateCreatePrasadOrderResult(rawOrder);
+      } catch (orderErr: unknown) {
+        const message =
+          orderErr instanceof Error
+            ? orderErr.message
+            : "Failed to place order. Please try again.";
+        alert(message);
         setIsSubmitting(false);
         return;
       }
 
-      const order = {
-        id:
-          serverOrder?.orderNumber || serverOrder?.orderId
-            ? String(serverOrder.orderNumber || serverOrder.orderId)
-            : `ORD-${Date.now()}`,
-        orderId: serverOrder?.orderId,
-        orderNumber: serverOrder?.orderNumber,
-        customer: {
-          fullName,
-          phone,
-          email,
-          address,
-          landmark,
-          city,
-          state,
-          pincode,
-        },
-        items: cartItems,
-        paymentMethod,
-        subtotal,
-        deliveryCharge,
-        totalAmount: serverOrder?.totalAmount ?? totalAmount,
-        createdAt: serverOrder?.createdAt || new Date().toISOString(),
-      };
+      safeSessionStorageSet(
+        "pendingPrasadOrderId",
+        String(serverOrder.orderId),
+      );
+      safeSessionStorageSet(
+        "pendingPrasadOrderNumber",
+        serverOrder.orderNumber,
+      );
 
-      localStorage.setItem("last-prasadam-order", JSON.stringify(order));
-
-      // Clear both local storage and server-side cart
       try {
-        await clearCart();
-      } catch (e) {
-        console.error("Failed to clear server cart:", e);
+        await openCashfreeSandboxCheckout(
+          serverOrder.paymentSessionId as string,
+        );
+      } catch (checkoutErr: unknown) {
+        const message =
+          checkoutErr instanceof Error
+            ? checkoutErr.message
+            : "Unable to open Cashfree Sandbox checkout. Please try again.";
+        alert(message);
       }
-
-      window.dispatchEvent(new Event("prasadam-cart-updated"));
-
-      const targetId =
-        serverOrder?.orderId || serverOrder?.orderNumber || order.id;
-      router.push(`/prasadam/order-success?orderId=${targetId}`);
     } finally {
       setIsSubmitting(false);
     }

@@ -33,7 +33,9 @@ export function proxy(request: NextRequest) {
 
   const isPaymentStatusRoute =
     pathname === "/payment/payment-status" ||
-    pathname.startsWith("/payment/payment-status/");
+    pathname.startsWith("/payment/payment-status/") ||
+    pathname === "/prasadam/payment-status" ||
+    pathname.startsWith("/prasadam/payment-status/");
 
   const isProtected =
     !isPaymentStatusRoute &&

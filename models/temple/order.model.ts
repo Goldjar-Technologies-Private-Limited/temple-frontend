@@ -37,6 +37,14 @@ export interface PrasadOrderSummary {
   createdAt: string;
 }
 
+export type PrasadPaymentGateway = "CASHFREE";
+
+export type PrasadPaymentStatus =
+  | "SUCCESS"
+  | "PENDING"
+  | "FAILED"
+  | "CANCELLED";
+
 export interface PrasadOrderDetail {
   orderId: number;
   orderNumber: string;
@@ -46,6 +54,18 @@ export interface PrasadOrderDetail {
   adminNotes?: string | null;
   status: PrasadOrderStatus | string;
   totalAmount: number;
+  paymentStatus?: PrasadPaymentStatus | string | null;
+  paymentId?: number | null;
+  merchantOrderId?: string | null;
+  paymentSessionId?: string | null;
+  gatewayOrderId?: string | null;
+  paymentGateway?: PrasadPaymentGateway | string | null;
+  paymentEnvironment?: "SANDBOX" | "PRODUCTION" | string | null;
+  paymentTransactionId?: string | null;
+  paymentMethod?: string | null;
+  bankReference?: string | null;
+  failureReason?: string | null;
+  paidAt?: string | null;
   items: PrasadOrderItem[];
   createdAt: string;
   updatedAt: string;
@@ -55,8 +75,11 @@ export interface CreatePrasadOrderPayload {
   cartItemIds?: number[] | null;
   deliveryAddressId: number;
   customerComment?: string | null;
+  returnUrl: string;
+  paymentGateway: PrasadPaymentGateway;
 }
 
 export type GetPrasadOrdersResponse = ApiResponse<PaginatedData<PrasadOrderSummary>>;
 export type GetPrasadOrderByIdResponse = ApiResponse<PrasadOrderDetail>;
 export type CreatePrasadOrderResponse = ApiResponse<PrasadOrderDetail>;
+export type VerifyPrasadOrderResponse = ApiResponse<PrasadOrderDetail>;
