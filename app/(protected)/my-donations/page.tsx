@@ -25,6 +25,7 @@ import {
   type DonationItem as Donation,
   type DonationFilterType as FilterType,
 } from "@/data/donations";
+import SubscriptionManagementSection from "@/components/temple/donations/SubscriptionManagementSection";
 
 /* =========================================================
    HELPERS
@@ -59,6 +60,9 @@ export default function MyDonationsPage() {
 
   const [donations, setDonations] = useState<Donation[]>([]);
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
+  const [activeTab, setActiveTab] = useState<"donations" | "subscriptions">(
+    "donations",
+  );
   const [historyLoaded, setHistoryLoaded] = useState(false);
 
   /* Load live donations from API or localStorage */
@@ -214,6 +218,41 @@ export default function MyDonationsPage() {
         </section>
       </div>
 
+      {/* ================= TABS ================= */}
+      <div className="mx-auto mt-6 max-w-5xl px-4 sm:px-6 lg:px-8">
+        <div className="inline-flex rounded-xl border border-[#eadbc5] bg-white p-1 shadow-sm">
+          <button
+            type="button"
+            onClick={() => setActiveTab("donations")}
+            className={`rounded-lg px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+              activeTab === "donations"
+                ? "bg-[#a71919] text-white"
+                : "text-[#6f6256] hover:text-[#3f342d]"
+            }`}
+          >
+            One-Time Donations
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("subscriptions")}
+            className={`rounded-lg px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+              activeTab === "subscriptions"
+                ? "bg-[#a71919] text-white"
+                : "text-[#6f6256] hover:text-[#3f342d]"
+            }`}
+          >
+            Recurring Subscriptions
+          </button>
+        </div>
+      </div>
+
+      {activeTab === "subscriptions" ? (
+        <div className="mx-auto mt-5 max-w-5xl px-4 sm:px-6 lg:px-8">
+          <SubscriptionManagementSection />
+        </div>
+      ) : (
+        <>
+
       {/* MAIN CONTENT */}
 
       <div className="mx-auto w-full max-w-[1400px] px-3 py-7 sm:px-5 sm:py-8 md:px-6 lg:px-8 lg:py-9">
@@ -368,6 +407,8 @@ export default function MyDonationsPage() {
 
       </div>
 
+        </>
+      )}
     </main>
     </PullToRefresh>
   );

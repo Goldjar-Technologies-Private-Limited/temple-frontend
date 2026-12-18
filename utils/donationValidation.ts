@@ -2,7 +2,9 @@ import type {
   CreateDonationResponse,
   DonationPaymentStatus,
   DonationRecord,
+  SubscriptionRecord,
   VerifyDonationResponse,
+  VerifySubscriptionResponse,
 } from "@/models/temple/donation.model";
 import {
   getCashfreeConfig,
@@ -94,14 +96,26 @@ export function validateCreateDonationResponse(
 
   const donation = res.data;
 
-  if (
-    typeof donation.id !== "number" ||
-    !Number.isFinite(donation.id) ||
-    donation.id <= 0 ||
-    typeof donation.donationNumber !== "string" ||
-    !donation.donationNumber.trim()
-  ) {
-    throw new Error("Invalid donation details returned by server.");
+  if (donation.isRecurring) {
+    if (
+      typeof donation.subscriptionId !== "number" ||
+      !Number.isFinite(donation.subscriptionId) ||
+      donation.subscriptionId <= 0 ||
+      typeof donation.subscriptionNumber !== "string" ||
+      !donation.subscriptionNumber.trim()
+    ) {
+      throw new Error("Invalid subscription details returned by server.");
+    }
+  } else {
+    if (
+      typeof donation.id !== "number" ||
+      !Number.isFinite(donation.id) ||
+      donation.id <= 0 ||
+      typeof donation.donationNumber !== "string" ||
+      !donation.donationNumber.trim()
+    ) {
+      throw new Error("Invalid donation details returned by server.");
+    }
   }
 
   if (donation.paymentGateway !== "CASHFREE") {
@@ -114,7 +128,14 @@ export function validateCreateDonationResponse(
     );
   }
 
-  if (
+  if (donation.isRecurring) {
+    if (
+      typeof donation.subscriptionSessionId !== "string" ||
+      !donation.subscriptionSessionId.trim()
+    ) {
+      throw new Error("Missing Cashfree subscription session ID.");
+    }
+  } else if (
     typeof donation.paymentSessionId !== "string" ||
     !donation.paymentSessionId.trim()
   ) {
@@ -194,11 +215,45 @@ export function safeSessionStorageGet(key: string): string | null {
   }
 }
 
+export function validateVerifySubscriptionResponse(
+  res: VerifySubscriptionResponse | null | undefined,
+  expectedSubscriptionId: string,
+): SubscriptionRecord {
+  if (!res || typeof res !== "object" || !res.success || !res.data) {
+    throw new Error(res?.message || "Unable to verify subscription status.");
+  }
+
+  const record = res.data;
+  if (String(record.id) !== String(expectedSubscriptionId)) {
+    throw new Error(
+      "Verified subscription ID does not match requested subscription.",
+    );
+  }
+
+  if (
+    typeof record.subscriptionNumber !== "string" ||
+    !record.subscriptionNumber.trim()
+  ) {
+    throw new Error("Missing subscription number in verification response.");
+  }
+
+  return record;
+}
+
 export function safeSessionStorageSet(key: string, value: string): void {
   try {
     if (typeof sessionStorage === "undefined") return;
     sessionStorage.setItem(key, value);
   } catch {
     // Ignore storage quota / private mode errors
+  }
+}
+
+export function safeSessionStorageRemove(key: string): void {
+  try {
+    if (typeof sessionStorage === "undefined") return;
+    sessionStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors
   }
 }

@@ -31,9 +31,15 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get("c_token")?.value;
 
-  const isProtected = PROTECTED_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
+  const isPaymentStatusRoute =
+    pathname === "/payment/payment-status" ||
+    pathname.startsWith("/payment/payment-status/");
+
+  const isProtected =
+    !isPaymentStatusRoute &&
+    PROTECTED_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    );
 
   const isAuthOnly = AUTH_ONLY_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),

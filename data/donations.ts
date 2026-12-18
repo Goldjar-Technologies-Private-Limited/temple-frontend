@@ -21,9 +21,11 @@ export const DONATION_FILTERS: { key: DonationFilterType; label: string }[] = [
 ];
 
 export const DONATION_FREQUENCIES = [
-  { id: "daily", title: "Daily", subtitle: "Every day" },
-  { id: "weekly", title: "Weekly", subtitle: "Every week" },
-  { id: "monthly", title: "Monthly", subtitle: "Every month" },
-];
+  { id: "DAILY", title: "Daily", subtitle: "Every day" },
+  { id: "WEEKLY", title: "Weekly", subtitle: "Every week" },
+  { id: "MONTHLY", title: "Monthly", subtitle: "Every month" },
+  { id: "QUARTERLY", title: "Quarterly", subtitle: "Every 3 months" },
+  { id: "YEARLY", title: "Yearly", subtitle: "Every year" },
+] as const;
 
 export const DONATION_AMOUNTS = ["101", "501", "1001", "5001"];

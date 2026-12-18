@@ -13,25 +13,26 @@ import {
   DONATION_AMOUNTS as defaultAmounts,
 } from "@/data/donations";
 import { useSevaDetail } from "@/hooks/temple/seva/useSeva";
-import { openCashfreeSandboxCheckout } from "@/services/temple/cashfree.service";
+import {
+  openCashfreeSandboxCheckout,
+  openCashfreeSubscriptionCheckout,
+} from "@/services/temple/cashfree.service";
+import type { DonationFrequency } from "@/models/temple/donation.model";
 import { donationService } from "@/services/temple/donation.service";
 import {
   validateDonorForm,
   validateCreateDonationResponse,
+  safeSessionStorageRemove,
   safeSessionStorageSet,
 } from "@/utils/donationValidation";
 import { authService } from "@/services/auth/auth.service";
 
 type DonationType = "one-time" | "auto";
-type PaymentMethod = "upi" | "card" | "netbanking";
 
 const sectionTitle = "mb-3 mt-6 text-base text-[#3d332c] sm:text-lg lg:mt-7";
 
 const optionButton =
   "flex min-h-[67px] min-w-0 items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all sm:min-h-[76px] sm:px-4 lg:min-h-[84px]";
-
-const paymentButton =
-  "flex min-h-[62px] min-w-0 items-center gap-3 rounded-xl border px-3 py-3 text-left transition-all sm:min-h-[68px] sm:px-4";
 
 const toTitleCase = (text: string = "") => {
   return text.toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
@@ -72,49 +73,6 @@ function DonationTypeButton({
         <span className="text-[10px] leading-snug text-[#8a8077] sm:text-xs">
           {description}
         </span>
-      </span>
-    </button>
-  );
-}
-
-function PaymentButton({
-  active,
-  icon,
-  title,
-  description,
-  onClick,
-}: {
-  active: boolean;
-  icon: string;
-  title: string;
-  description: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`${paymentButton} ${active ? "border-[#a71919] bg-[#fff8f2]" : "border-[#eadbc5] bg-[#fffdf8]"} hover:border-[#d7b97f]`}
-    >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#e4f4e8] text-sm font-bold text-[#14945f] sm:h-10 sm:w-10">
-        {icon}
-      </span>
-
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <strong className="break-words text-sm text-[#433932] sm:text-base">
-          {title}
-        </strong>
-        <span className="text-[10px] text-[#8a8077] sm:text-xs">
-          {description}
-        </span>
-      </span>
-
-      <span
-        aria-hidden="true"
-        className={`shrink-0 text-lg ${active ? "text-[#a71919]" : "text-[#b8aa9b]"}`}
-      >
-        {active ? "●" : "○"}
       </span>
     </button>
   );
@@ -251,7 +209,6 @@ function Summary({
   seva,
   type,
   frequency,
-  paymentMethod,
   formattedAmount,
   mandateAccepted,
   onMandateChange,
@@ -261,20 +218,12 @@ function Summary({
   seva: string;
   type: DonationType;
   frequency: string;
-  paymentMethod: PaymentMethod;
   formattedAmount: string;
   mandateAccepted: boolean;
   onMandateChange: (checked: boolean) => void;
   handlePayment: () => void;
   isSubmitting?: boolean;
 }) {
-  const paymentName =
-    paymentMethod === "upi"
-      ? "UPI"
-      : paymentMethod === "card"
-        ? "Credit / Debit Card"
-        : "Net Banking";
-
   return (
     <aside className="min-w-0 rounded-xl border border-[#eadbc5] bg-[#fffdf8] p-4 shadow-[0_8px_26px_rgba(82,48,18,0.05)] sm:p-5 lg:sticky lg:top-[104px] lg:rounded-[20px] lg:p-6">
       <span className="text-[10px] font-bold uppercase tracking-[1.3px] text-[#c99435]">
@@ -296,8 +245,6 @@ function Summary({
           value={frequency.charAt(0).toUpperCase() + frequency.slice(1)}
         />
       )}
-
-      <SummaryRow label="Payment Method" value={paymentName} />
 
       <div className="my-5 h-px bg-[#eadbc5]" />
 
@@ -349,7 +296,6 @@ export default function DonatePage() {
   const [donorName, setDonorName] = useState("");
   const [donorEmail, setDonorEmail] = useState("");
   const [donorPhone, setDonorPhone] = useState("");
-  const [panNumber, setPanNumber] = useState("");
   const [notes, setNotes] = useState("");
 
   // Load user profile details from API
@@ -413,9 +359,8 @@ export default function DonatePage() {
 
   const [amount, setAmount] = useState("501");
   const [type, setType] = useState<DonationType>("one-time");
-  const [frequency, setFrequency] = useState("monthly");
+  const [frequency, setFrequency] = useState<DonationFrequency>("MONTHLY");
   const [customAmount, setCustomAmount] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("upi");
   const [mandateAccepted, setMandateAccepted] = useState(false);
   const [error, setError] = useState("");
 
@@ -472,7 +417,7 @@ export default function DonatePage() {
       donorName,
       donorPhone,
       donorEmail,
-      panNumber,
+      panNumber: "",
       notes,
       type,
       mandateAccepted,
@@ -487,6 +432,7 @@ export default function DonatePage() {
     setIsSubmitting(true);
 
     try {
+      const isRecurring = type === "auto";
       const returnUrl = `${window.location.origin}/payment/payment-status/success`;
 
       const res = await donationService.createDonation({
@@ -495,11 +441,14 @@ export default function DonatePage() {
         donorName: donorName.trim(),
         donorPhone: donorPhone.trim(),
         donorEmail: donorEmail.trim(),
-        panNumber: panNumber.trim().toUpperCase() || undefined,
         notes: notes.trim() || undefined,
         currency: "INR",
         returnUrl,
         paymentGateway: "CASHFREE",
+        isRecurring,
+        ...(isRecurring
+          ? { frequency: frequency.toUpperCase() as DonationFrequency }
+          : {}),
       });
 
       const donation = validateCreateDonationResponse(
@@ -508,11 +457,34 @@ export default function DonatePage() {
         numericAmount,
       );
 
-      safeSessionStorageSet("pendingDonationId", String(donation.id));
-      safeSessionStorageSet("pendingDonationNumber", donation.donationNumber);
+      if (isRecurring) {
+        safeSessionStorageRemove("pendingDonationId");
+        safeSessionStorageRemove("pendingDonationNumber");
+        safeSessionStorageSet(
+          "pendingSubscriptionId",
+          String(donation.subscriptionId),
+        );
+        safeSessionStorageSet(
+          "pendingSubscriptionNumber",
+          donation.subscriptionNumber ?? "",
+        );
 
-      isCheckoutOpenRef.current = true;
-      await openCashfreeSandboxCheckout(donation.paymentSessionId as string);
+        isCheckoutOpenRef.current = true;
+        await openCashfreeSubscriptionCheckout(
+          donation.subscriptionSessionId as string,
+        );
+      } else {
+        safeSessionStorageRemove("pendingSubscriptionId");
+        safeSessionStorageRemove("pendingSubscriptionNumber");
+        safeSessionStorageSet("pendingDonationId", String(donation.id));
+        safeSessionStorageSet(
+          "pendingDonationNumber",
+          donation.donationNumber ?? "",
+        );
+
+        isCheckoutOpenRef.current = true;
+        await openCashfreeSandboxCheckout(donation.paymentSessionId as string);
+      }
     } catch (err: unknown) {
       isCheckoutOpenRef.current = false;
       const message =
@@ -559,7 +531,7 @@ export default function DonatePage() {
             <AutoSevaBox
               frequency={frequency}
               setFrequency={(value) => {
-                setFrequency(value);
+                setFrequency(value as DonationFrequency);
                 setError("");
               }}
             />
@@ -654,20 +626,6 @@ export default function DonatePage() {
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#5c5047]">
-                PAN Number (for 80G tax receipt)
-              </label>
-              <input
-                type="text"
-                placeholder="ABCDE1234F"
-                value={panNumber}
-                onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
-                maxLength={10}
-                className="w-full rounded-xl border border-[#dfd0bb] bg-white px-3.5 py-2.5 text-xs text-[#40372f] outline-none transition uppercase placeholder:text-[#aaa096] focus:border-[#c99435]"
-              />
-            </div>
-
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-[#5c5047]">
                 Sankalp / Special Notes
@@ -680,34 +638,6 @@ export default function DonatePage() {
                 className="w-full rounded-xl border border-[#dfd0bb] bg-white px-3.5 py-2.5 text-xs text-[#40372f] outline-none transition placeholder:text-[#aaa096] focus:border-[#c99435]"
               />
             </div>
-          </div>
-
-          <SectionTitle>Select Payment Method</SectionTitle>
-
-          <div className="flex flex-col gap-3">
-            <PaymentButton
-              active={paymentMethod === "upi"}
-              icon="✓"
-              title="UPI"
-              description="GPay, PhonePe, Paytm"
-              onClick={() => setPaymentMethod("upi")}
-            />
-
-            <PaymentButton
-              active={paymentMethod === "card"}
-              icon="▣"
-              title="Credit / Debit Card"
-              description="Visa, Mastercard & more"
-              onClick={() => setPaymentMethod("card")}
-            />
-
-            <PaymentButton
-              active={paymentMethod === "netbanking"}
-              icon="▤"
-              title="Net Banking"
-              description="All major banks"
-              onClick={() => setPaymentMethod("netbanking")}
-            />
           </div>
 
           {error && (
@@ -725,7 +655,6 @@ export default function DonatePage() {
               seva={seva}
               type={type}
               frequency={frequency}
-              paymentMethod={paymentMethod}
               formattedAmount={formattedAmount}
               mandateAccepted={mandateAccepted}
               onMandateChange={(checked) => {
@@ -743,7 +672,6 @@ export default function DonatePage() {
             seva={seva}
             type={type}
             frequency={frequency}
-            paymentMethod={paymentMethod}
             formattedAmount={formattedAmount}
             mandateAccepted={mandateAccepted}
             onMandateChange={(checked) => {

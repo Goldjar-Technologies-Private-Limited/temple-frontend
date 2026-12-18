@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { generateDonationReceipt } from "@/utils/donationReceipt";
 import { donationService } from "@/services/temple/donation.service";
-import type { DonationRecord } from "@/models/temple/donation.model";
+import type {
+  DonationRecord,
+  SubscriptionRecord,
+} from "@/models/temple/donation.model";
 import TempleLoader from "@/components/common/TempleLoader";
 import {
   isValidDonationId,
@@ -12,6 +15,7 @@ import {
   resolveNextPaymentStatus,
   safeSessionStorageGet,
   validateVerifyDonationResponse,
+  validateVerifySubscriptionResponse,
 } from "@/utils/donationValidation";
 
 const MAX_POLL_ATTEMPTS = 5;
@@ -22,6 +26,9 @@ export default function PaymentSuccessClient() {
   const params = useSearchParams();
 
   const [donation, setDonation] = useState<DonationRecord | null>(null);
+  const [subscription, setSubscription] = useState<SubscriptionRecord | null>(
+    null,
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,14 +48,26 @@ export default function PaymentSuccessClient() {
     return null;
   }, [params]);
 
+  const resolveSubscriptionId = useCallback((): string | null => {
+    const paramId = params.get("subscriptionId");
+    if (isValidDonationId(paramId)) return paramId.trim();
+    const storedId = safeSessionStorageGet("pendingSubscriptionId");
+    if (isValidDonationId(storedId)) return storedId.trim();
+    return null;
+  }, [params]);
+
   const verifyStatus = useCallback(
     async (isManual = false) => {
       if (verifyInFlightRef.current) return;
 
-      const donationId = resolveDonationId();
-      if (!donationId) {
+      const subscriptionId = !params.get("donationId")
+        ? resolveSubscriptionId()
+        : null;
+      const donationId = subscriptionId ? null : resolveDonationId();
+
+      if (!donationId && !subscriptionId) {
         if (isMountedRef.current) {
-          setError("No valid donation reference found to verify.");
+          setError("No valid donation or subscription reference found to verify.");
           setIsLoading(false);
         }
         return;
@@ -69,14 +88,52 @@ export default function PaymentSuccessClient() {
       const currentSeq = ++requestSeqRef.current;
 
       try {
-        const res = await donationService.verifyDonation(donationId);
+        if (subscriptionId) {
+          const res = await donationService.verifySubscription(subscriptionId);
+          if (!isMountedRef.current || currentSeq !== requestSeqRef.current) {
+            return;
+          }
+          const subRecord = validateVerifySubscriptionResponse(
+            res,
+            subscriptionId,
+          );
+          setSubscription(subRecord);
+          setError(null);
+          setIsLoading(false);
+          setIsChecking(false);
+
+          const subStatus = String(subRecord.status || "").toUpperCase();
+          const authStatus = String(
+            subRecord.authorizationStatus || "",
+          ).toUpperCase();
+          const isPending =
+            subStatus === "INITIALIZED" ||
+            subStatus === "BANK_APPROVAL_PENDING" ||
+            authStatus === "PENDING";
+
+          if (isPending) {
+            if (pollCountRef.current < MAX_POLL_ATTEMPTS) {
+              pollCountRef.current += 1;
+              pollTimerRef.current = setTimeout(() => {
+                if (isMountedRef.current) {
+                  verifyStatus(false);
+                }
+              }, POLL_INTERVAL_MS);
+            } else {
+              setPollExhausted(true);
+            }
+          }
+          return;
+        }
+
+        const res = await donationService.verifyDonation(donationId as string);
         if (!isMountedRef.current || currentSeq !== requestSeqRef.current) {
           return;
         }
 
         const { record, status } = validateVerifyDonationResponse(
           res,
-          donationId,
+          donationId as string,
         );
         setDonation((prev) => {
           const prevStatus = prev?.paymentStatus
@@ -123,7 +180,7 @@ export default function PaymentSuccessClient() {
         verifyInFlightRef.current = false;
       }
     },
-    [resolveDonationId],
+    [params, resolveDonationId, resolveSubscriptionId],
   );
 
   useEffect(() => {
@@ -144,6 +201,128 @@ export default function PaymentSuccessClient() {
         fullScreen
         message="Verifying your donation payment with the temple server..."
       />
+    );
+  }
+
+  if (subscription) {
+    const subStatus = String(subscription.status || "UNKNOWN").toUpperCase();
+    const authStatus = String(
+      subscription.authorizationStatus || "PENDING",
+    ).toUpperCase();
+    const isActive = subStatus === "ACTIVE" && authStatus === "ACTIVE";
+    const isFailed =
+      subStatus === "FAILED" ||
+      subStatus === "CANCELLED" ||
+      authStatus === "FAILED" ||
+      authStatus === "CANCELLED";
+
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-[#fffaf0] px-4 py-10 lg:pl-[92px]">
+        <div className="w-full max-w-lg rounded-3xl border border-[#eadbc5] bg-white p-7 shadow-lg">
+          <div className="text-center">
+            <div
+              className={`mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full text-2xl font-bold ${
+                isActive
+                  ? "bg-green-50 text-green-600"
+                  : isFailed
+                    ? "bg-red-50 text-red-600"
+                    : "bg-amber-50 text-amber-600"
+              }`}
+            >
+              {isActive ? "✓" : isFailed ? "!" : "⏳"}
+            </div>
+            <h1 className="text-xl font-bold text-[#641010]">
+              {isActive
+                ? "Recurring Mandate Authorized"
+                : isFailed
+                  ? "Subscription Authorization Failed"
+                  : "Subscription Verification Pending"}
+            </h1>
+            <p className="mt-2 text-sm text-[#6f6256]">
+              {isActive
+                ? "Your recurring seva mandate is active. Future donations will be collected automatically as scheduled."
+                : isFailed
+                  ? subscription.failureReason ||
+                    "Your recurring mandate could not be authorized."
+                  : "We are confirming your mandate authorization with Cashfree."}
+            </p>
+          </div>
+
+          <div className="mt-6 space-y-2.5 rounded-2xl border border-[#f0e4d0] bg-[#fffdf9] p-4 text-sm">
+            <div className="flex justify-between gap-4">
+              <span className="text-[#8a8077]">Subscription No.</span>
+              <span className="font-semibold text-[#3f342d]">
+                {subscription.subscriptionNumber}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-[#8a8077]">Seva</span>
+              <span className="font-medium text-[#3f342d]">
+                {subscription.sevaName}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-[#8a8077]">Amount & Frequency</span>
+              <span className="font-semibold text-[#3f342d]">
+                ₹{Number(subscription.amount).toLocaleString("en-IN")} /{" "}
+                {subscription.frequency}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-[#8a8077]">Subscription Status</span>
+              <span className="font-semibold text-[#641010]">{subStatus}</span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-[#8a8077]">Authorization Status</span>
+              <span className="font-semibold text-[#3f342d]">{authStatus}</span>
+            </div>
+            {subscription.paymentMethod && (
+              <div className="flex justify-between gap-4">
+                <span className="text-[#8a8077]">Payment Method</span>
+                <span className="font-medium text-[#3f342d]">
+                  {subscription.paymentMethod}
+                </span>
+              </div>
+            )}
+            {subscription.nextScheduleDate && (
+              <div className="flex justify-between gap-4">
+                <span className="text-[#8a8077]">Next Scheduled Date</span>
+                <span className="font-medium text-[#3f342d]">
+                  {new Date(subscription.nextScheduleDate).toLocaleDateString(
+                    "en-IN",
+                  )}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            {!isActive && !isFailed && (
+              <button
+                type="button"
+                onClick={() => verifyStatus(true)}
+                disabled={isChecking}
+                className="flex-1 rounded-xl border border-[#a71919] px-4 py-2.5 text-sm font-semibold text-[#a71919] transition hover:bg-[#fff3f0] disabled:opacity-60"
+              >
+                {isChecking ? "Checking..." : "Refresh Status"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => router.push("/my-donations")}
+              className="flex-1 rounded-xl bg-[#a71919] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#8d1414]"
+            >
+              Manage Subscriptions
+            </button>
+          </div>
+          {pollExhausted && !isActive && !isFailed && (
+            <p className="mt-3 text-center text-xs text-[#8a8077]">
+              Status is still pending. You can refresh above or check later in
+              My Donations.
+            </p>
+          )}
+        </div>
+      </main>
     );
   }
 
@@ -301,8 +480,8 @@ export default function PaymentSuccessClient() {
   const handleReceipt = () => {
     if (!isReceiptEligible(donation.paymentStatus)) return;
     generateDonationReceipt({
-      id: donation.id,
-      donationNumber: donation.donationNumber,
+      id: donation.id ?? undefined,
+      donationNumber: donation.donationNumber ?? undefined,
       title: donation.sevaName,
       amount: donation.amount,
       paymentTransactionId: donation.paymentTransactionId || "N/A",

@@ -71,3 +71,39 @@ export async function openCashfreeCheckout(
 // Backward-compatible aliases for existing callers
 export const getCashfreeSandboxInstance = getCashfreeInstance;
 export const openCashfreeSandboxCheckout = openCashfreeCheckout;
+
+/**
+ * Open Cashfree Subscriptions Checkout for recurring donations (sub_session_...).
+ */
+export async function openCashfreeSubscriptionCheckout(
+  subsSessionId: string,
+): Promise<void> {
+  if (!subsSessionId || !subsSessionId.trim()) {
+    throw new Error("Invalid Cashfree subscription session ID.");
+  }
+
+  if (checkoutInFlight) {
+    throw new Error("Checkout is already open.");
+  }
+
+  checkoutInFlight = true;
+  try {
+    const cashfree = await getCashfreeInstance();
+    if (typeof cashfree.subscriptionsCheckout !== "function") {
+      throw new Error(
+        "Cashfree SDK does not support subscriptionsCheckout in this environment.",
+      );
+    }
+
+    await cashfree.subscriptionsCheckout({
+      subsSessionId: subsSessionId.trim(),
+      redirectTarget: "_self",
+    });
+  } catch (err: unknown) {
+    throw err instanceof Error
+      ? err
+      : new Error("Failed to open Cashfree Subscription Checkout.");
+  } finally {
+    checkoutInFlight = false;
+  }
+}
