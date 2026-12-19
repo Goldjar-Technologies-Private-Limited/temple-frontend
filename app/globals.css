@@ -1,4 +1,5 @@
 @import "tailwindcss";
+
 :root {
   --maroon: #a71919;
   --dark-maroon: #641010;
@@ -15,35 +16,62 @@
   --safe-left: env(safe-area-inset-left, 0px);
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-html,
-body {
-  margin: 0;
-  width: 100%;
-  min-height: 100%;
-}
+  html,
+  body {
+    margin: 0;
+    width: 100%;
+    min-height: 100%;
+  }
 
-html {
-  background: var(--cream);
-}
+  html {
+    background: var(--cream);
+  }
 
-body {
-  min-height: 100vh;
+  body {
+    min-height: 100vh;
+    background: var(--cream);
+    color: var(--text);
+    font-family: Arial, sans-serif;
 
-  background: var(--cream);
-  color: var(--text);
+    padding-top: var(--safe-top);
+    padding-right: var(--safe-right);
+    padding-bottom: var(--safe-bottom);
+    padding-left: var(--safe-left);
 
-  font-family: Arial, sans-serif;
+    overflow-x: hidden;
+  }
 
-  padding-top: var(--safe-top);
-  padding-right: var(--safe-right);
-  padding-bottom: var(--safe-bottom);
-  padding-left: var(--safe-left);
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 
-  overflow-x: hidden;
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
 }
 
 @supports (height: 100dvh) {
@@ -52,33 +80,45 @@ body {
   }
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-button:disabled {
-  cursor: not-allowed;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-img {
-  max-width: 100%;
-  height: auto;
-}
-
 .serif {
   font-family: Georgia, "Times New Roman", serif;
+}
+
+/* =========================================
+   BOTTOM SHEET ANIMATIONS
+========================================= */
+
+@keyframes sheetSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-backdrop-in {
+  animation: backdropFadeIn 0.2s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up,
+  .animate-backdrop-in {
+    animation: none;
+  }
 }
 
 /* =========================================
@@ -116,7 +156,6 @@ img {
     background: #f7efe3;
   }
 }
-
 
 /* =========================================
    LIVE CHAT - HIDE SCROLLBAR

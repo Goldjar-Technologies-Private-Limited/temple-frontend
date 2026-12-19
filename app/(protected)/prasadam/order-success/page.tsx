@@ -175,7 +175,7 @@ export default function OrderSuccessPage() {
                             e.currentTarget.onerror = null;
                             e.currentTarget.src = "/images/fallback.png";
                           }}
-                          className="h-full w-full object-cover"
+                         className="absolute inset-0 block !h-full !w-full object-cover object-center transition-transform duration-300 motion-reduce:transform-none"
                         />
                       </div>
 
