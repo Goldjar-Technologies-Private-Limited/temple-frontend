@@ -111,13 +111,13 @@ export default function OrderDetailsPage() {
         <div className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 lg:px-8">
           {/* BACK BUTTON */}
           <div className="mb-4">
-            <button
+            {/* <button
               type="button"
               onClick={() => router.push("/my-orders")}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8b1e1e] hover:underline"
             >
               <ArrowLeft size={16} /> Back to My Orders
-            </button>
+            </button> */}
           </div>
 
           {/* ORDER HEADER */}

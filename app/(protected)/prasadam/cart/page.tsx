@@ -15,13 +15,8 @@ function formatPrice(price: number): string {
 
 export default function CartPage() {
   const router = useRouter();
-  const {
-    cart,
-    isLoading,
-    updateQuantity,
-    removeCartItem,
-    refetch,
-  } = useCustomerPrasadCart();
+  const { cart, isLoading, updateQuantity, removeCartItem, refetch } =
+    useCustomerPrasadCart();
 
   const handleRefresh = useCallback(async () => {
     await refetch();
@@ -32,11 +27,20 @@ export default function CartPage() {
   }, [cart]);
 
   const totalItems = useMemo(() => {
-    return cart?.totalItems ?? cartItems.reduce((total, item) => total + item.quantity, 0);
+    return (
+      cart?.totalItems ??
+      cartItems.reduce((total, item) => total + item.quantity, 0)
+    );
   }, [cart, cartItems]);
 
   const subtotal = useMemo(() => {
-    return cart?.totalAmount ?? cartItems.reduce((total, item) => total + (item.itemTotal || item.price * item.quantity), 0);
+    return (
+      cart?.totalAmount ??
+      cartItems.reduce(
+        (total, item) => total + (item.itemTotal || item.price * item.quantity),
+        0,
+      )
+    );
   }, [cart, cartItems]);
 
   const deliveryCharge = subtotal > 0 ? DELIVERY_CHARGE : 0;
@@ -68,7 +72,10 @@ export default function CartPage() {
     }
   };
 
-  const handleManualQuantity = async (item: CustomerPrasadCartItem, val: string) => {
+  const handleManualQuantity = async (
+    item: CustomerPrasadCartItem,
+    val: string,
+  ) => {
     const parsed = parseInt(val, 10);
     if (isNaN(parsed) || parsed < 0) return;
     if (parsed === item.quantity) return;
@@ -139,213 +146,206 @@ export default function CartPage() {
 
   return (
     <PullToRefresh onRefresh={handleRefresh}>
-      <main className="min-h-[100dvh] overflow-x-hidden bg-[#fffaf3] pb-10 lg:ml-[92px] lg:w-[calc(100%-92px)] lg:pb-12">
-      <div className="mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-5 sm:py-6 lg:px-8 lg:py-8">
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-7 xl:grid-cols-[minmax(0,1fr)_390px]">
-          {/* =================================================
-              CART ITEMS
+      <main className="min-h-[100dvh] bg-[#fffaf3] pb-24 lg:ml-[92px] lg:w-[calc(100%-92px)] lg:pb-12">
+        <div className="mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-5 sm:py-6 lg:px-8 lg:py-8">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-7 xl:grid-cols-[minmax(0,1fr)_390px]">
+            {/* =================================================
+              CART ITEMS (NO INTERNAL SCROLLBAR)
           ================================================= */}
+            <section className="m-0 min-w-0 p-0">
+              <div className="overflow-hidden rounded-[16px] border border-[#eadbc5] bg-[#fffdf8] shadow-[0_6px_18px_rgba(80,45,15,0.05)]">
+                {cartItems.map((item, index) => {
+                  const itemPrice = item.price;
+                  const itemTotal = item.itemTotal || itemPrice * item.quantity;
+                  const weightLabel = `${item.weight} ${item.unit}`;
 
-          <section className="min-w-0">
-            <div className="overflow-hidden rounded-[18px] border border-[#eadbc5] bg-[#fffdf8] shadow-[0_8px_25px_rgba(80,45,15,0.05)]">
-              {cartItems.map((item, index) => {
-                const itemPrice = item.price;
-                const itemTotal = item.itemTotal || itemPrice * item.quantity;
-                const weightLabel = `${item.weight} ${item.unit}`;
-
-                return (
-                  <article
-                    key={item.cartItemId}
-                    className={`p-3 sm:p-4 lg:p-5 ${
-                      index !== cartItems.length - 1
-                        ? "border-b border-[#eecfcf]"
-                        : ""
-                    }`}
-                  >
-                    <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-                      {/* IMAGE CONTAINER FIXED */}
-                      <div className="relative flex aspect-square h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#faf6ee] sm:h-[100px] sm:w-[100px] lg:h-[120px] lg:w-[120px]">
-                        {item.imageUrl ? (
+                  return (
+                    <article
+                      key={item.cartItemId}
+                      className={`p-2.5 sm:p-3 lg:p-3.5 ${
+                        index !== cartItems.length - 1
+                          ? "border-b border-[#eecfcf]"
+                          : ""
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+                        {/* PRODUCT IMAGE */}
+                        <div className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#faf6ee] sm:h-[78px] sm:w-[78px] lg:h-[84px] lg:w-[84px]">
                           <img
-                            src={item.imageUrl}
-                            alt={item.prasadName}
+                            src={item.imageUrl || "/images/fallback.png"}
+                            alt={
+                              item.imageUrl
+                                ? item.prasadName
+                                : "Default Prasadam"
+                            }
                             onError={(e) => {
                               e.currentTarget.onerror = null;
                               e.currentTarget.src = "/images/fallback.png";
                             }}
-                            className="absolute inset-0 block !h-full !w-full object-cover object-center transition-transform duration-300  motion-reduce:transform-none"
+                            className="absolute inset-0 block !h-full !w-full object-cover object-center"
                           />
-                        ) : (
-                          <img
-                            src="/images/fallback.png"
-                            alt="Default Prasadam"
-                            className="absolute inset-0 block !h-full !w-full object-cover object-center transition-transform duration-300 motion-reduce:transform-none"
-                          />
-                        )}
-                      </div>
-
-                      {/* INFO */}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex min-w-0 items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            {/* CATEGORY */}
-                            <span className="block text-[9px] font-bold uppercase tracking-[1px] text-[#c18b32]">
-                              {item.category || "Prasadam"}
-                            </span>
-
-                            {/* NAME */}
-                            <h3 className="mt-1 truncate text-[15px] font-bold text-[#4d1616] sm:text-lg">
-                              {item.prasadName}
-                            </h3>
-
-                            {/* WEIGHT */}
-                            <span className="mt-1 inline-flex rounded-md border border-[#eadbc5] bg-[#f5e7dc] px-2 py-1 text-[12px] font-bold text-[#a71919] sm:text-[10px]">
-                              {weightLabel}
-                            </span>
-                          </div>
-
-                          {/* REMOVE */}
-                          <button
-                            type="button"
-                            onClick={() => handleRemove(item.cartItemId)}
-                            aria-label={`Remove ${item.prasadName} ${weightLabel}`}
-                            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#9a8b7e] transition hover:bg-[#fff0e8] hover:text-[#a71919]"
-                          >
-                            <TrashIcon />
-                          </button>
                         </div>
 
-                        {/* PRICE */}
-                        <p className="mt-2 text-[13px] font-bold text-[#a71919] sm:text-base">
-                          ₹{formatPrice(itemPrice)}
-                        </p>
+                        {/* PRODUCT DETAILS */}
+                        <div className="min-w-0 flex-1">
+                          {/* TOP ROW: META + REMOVE */}
+                          <div className="flex min-w-0 items-start justify-between gap-2">
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-[8px] font-bold uppercase tracking-[1px] text-[#c18b32]">
+                                {item.category || "Prasadam"}
+                              </span>
 
-                        {/* QUANTITY */}
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                          <div className={`flex h-9 items-center overflow-hidden rounded-lg border border-[#dfcdb4] bg-white sm:h-10 transition-opacity ${
-                            busyItemId === item.cartItemId ? "opacity-60" : ""
-                          }`}>
-                            {/* MINUS */}
+                              <h3 className="mt-0.5 truncate text-[13px] font-bold text-[#4d1616] sm:text-sm">
+                                {item.prasadName}
+                              </h3>
+
+                              <span className="mt-1 inline-flex rounded-md border border-[#eadbc5] bg-[#f5e7dc] px-1.5 py-0.5 text-[9px] font-bold text-[#a71919]">
+                                {weightLabel}
+                              </span>
+                            </div>
+
                             <button
                               type="button"
-                              onClick={() => handleDecrease(item)}
-                              aria-label="Decrease quantity"
+                              onClick={() => handleRemove(item.cartItemId)}
                               disabled={busyItemId === item.cartItemId}
-                              className="grid h-full w-9 place-items-center text-lg font-bold text-[#a71919] hover:bg-[#fff3df] active:bg-[#ffe7cc] disabled:opacity-50"
+                              aria-label={`Remove ${item.prasadName} ${weightLabel}`}
+                              className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[#9a8b7e] transition hover:bg-[#fff0e8] hover:text-[#a71919] disabled:opacity-50"
                             >
-                              −
-                            </button>
-
-                            {/* QUANTITY INPUT */}
-                            <input
-                              type="number"
-                              min="1"
-                              max="999"
-                              value={item.quantity}
-                              disabled={busyItemId === item.cartItemId}
-                              onChange={(e) => handleManualQuantity(item, e.target.value)}
-                              aria-label={`Quantity for ${item.prasadName}`}
-                              className="h-full w-12 border-x border-[#eee1cf] bg-transparent text-center text-xs font-bold text-[#40372f] outline-none focus:bg-[#fff9f0] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                            />
-
-                            {/* PLUS */}
-                            <button
-                              type="button"
-                              onClick={() => handleIncrease(item)}
-                              aria-label="Increase quantity"
-                              disabled={busyItemId === item.cartItemId}
-                              className="grid h-full w-9 place-items-center text-lg font-bold text-[#a71919] hover:bg-[#fff3df] active:bg-[#ffe7cc] disabled:opacity-50"
-                            >
-                              +
+                              <TrashIcon />
                             </button>
                           </div>
 
-                          {/* ITEM TOTAL */}
-                          <strong className="text-sm text-[#4d1616] sm:text-base">
-                            ₹{formatPrice(itemTotal)}
-                          </strong>
+                          {/* BOTTOM ROW: STEPPER + UNIT PRICE + ITEM TOTAL */}
+                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <div
+                              className={`flex h-7 items-center overflow-hidden rounded-md border border-[#dfcdb4] bg-white transition-opacity ${
+                                busyItemId === item.cartItemId ? "opacity-60" : ""
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => handleDecrease(item)}
+                                aria-label="Decrease quantity"
+                                disabled={busyItemId === item.cartItemId}
+                                className="grid h-full w-7 place-items-center text-base font-bold text-[#a71919] hover:bg-[#fff3df] disabled:opacity-50"
+                              >
+                                −
+                              </button>
+
+                              <input
+                                type="number"
+                                min="1"
+                                max="999"
+                                defaultValue={item.quantity}
+                                key={`${item.cartItemId}-${item.quantity}`}
+                                disabled={busyItemId === item.cartItemId}
+                                onBlur={(e) =>
+                                  handleManualQuantity(item, e.target.value)
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.currentTarget.blur();
+                                  }
+                                }}
+                                aria-label={`Quantity for ${item.prasadName}`}
+                                className="h-full w-9 border-x border-[#eee1cf] bg-transparent text-center text-[11px] font-bold text-[#40372f] outline-none focus:bg-[#fff9f0] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                              />
+
+                              <button
+                                type="button"
+                                onClick={() => handleIncrease(item)}
+                                aria-label="Increase quantity"
+                                disabled={busyItemId === item.cartItemId}
+                                className="grid h-full w-7 place-items-center text-base font-bold text-[#a71919] hover:bg-[#fff3df] disabled:opacity-50"
+                              >
+                                +
+                              </button>
+                            </div>
+
+                            <div className="flex items-baseline gap-2.5">
+                              
+                              <strong className="text-xs font-bold text-[#4d1616]">
+                                ₹{formatPrice(itemTotal)}
+                              </strong>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => router.push("/prasadam")}
-              className="mt-4 flex min-h-[46px] w-full items-center justify-center rounded-xl border border-dashed border-[#d5b97f] bg-[#fffaf0] text-xs font-bold text-[#a71919] transition hover:bg-[#fff3df]"
-            >
-              + Add More Prasadam
-            </button>
-          </section>
-
-          {/* =================================================
-              ORDER SUMMARY
-          ================================================= */}
-
-          <aside className="block w-full lg:sticky lg:top-[100px]">
-            <div className="rounded-[18px] border border-[#eadbc5] bg-[#fffdf8] p-4 shadow-[0_10px_30px_rgba(80,45,15,0.07)] sm:p-5 lg:p-6">
-              {/* TITLE */}
-              <span className="block text-[10px] font-bold uppercase tracking-[1.3px] text-[#c18b32]">
-                Order Details
-              </span>
-
-              <h2 className="mt-1 text-[21px] font-bold text-[#561010] sm:text-[22px]">
-                Order Summary
-              </h2>
-
-              {/* SUMMARY */}
-              <div className="mt-5 space-y-3 border-b border-[#eee1cf] pb-5">
-                <SummaryRow
-                  label={`Subtotal (${totalItems} ${
-                    totalItems === 1 ? "item" : "items"
-                  })`}
-                  value={`₹${formatPrice(subtotal)}`}
-                />
-
-                <SummaryRow
-                  label="Delivery"
-                  value={`₹${formatPrice(deliveryCharge)}`}
-                />
+                    </article>
+                  );
+                })}
               </div>
 
-              {/* TOTAL */}
-              <div className="flex items-center justify-between gap-4 py-5">
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#4c4037]">
-                    Total Amount
-                  </p>
-                  <p className="mt-0.5 text-[9px] text-[#97897d]">
-                    Inclusive of all charges
-                  </p>
-                </div>
-
-                <strong className="shrink-0 text-xl font-bold text-[#a71919] sm:text-2xl">
-                  ₹{formatPrice(totalAmount)}
-                </strong>
-              </div>
-
+              {/* ADD MORE PRASADAM */}
               <button
                 type="button"
-                onClick={handlePlaceOrder}
-                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#a71919] px-5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(167,25,25,0.18)] transition hover:bg-[#821313] active:scale-[0.99]"
+                onClick={() => router.push("/prasadam")}
+                className="mt-3 flex min-h-[38px] w-full items-center justify-center rounded-lg border border-dashed border-[#d5b97f] bg-[#fffaf0] text-[11px] font-bold text-[#a71919] transition hover:bg-[#fff3df]"
               >
-                Place Order
-                <span>→</span>
+                + Add More Prasadam
               </button>
+            </section>
 
-              {/* SECURE CHECKOUT */}
-              <p className="mt-4 text-center text-[10px] text-[#8b7d72]">
-                🔒 Secure checkout
-              </p>
-            </div>
-          </aside>
+            {/* =================================================
+              ORDER SUMMARY
+          ================================================= */}
+            <aside className="m-0 block h-fit w-full p-0 lg:sticky lg:top-8 lg:self-start">
+              <div className="rounded-[16px] border border-[#eadbc5] bg-[#fffdf8] p-3.5 shadow-[0_8px_22px_rgba(80,45,15,0.06)] sm:p-4 lg:p-4">
+                <span className="block text-[10px] font-bold uppercase tracking-[1.3px] text-[#c18b32]">
+                  Order Details
+                </span>
+
+                <h2 className="mt-1 text-[21px] font-bold text-[#561010] sm:text-[22px]">
+                  Order Summary
+                </h2>
+
+                <div className="mt-5 space-y-3 border-b border-[#eee1cf] pb-5">
+                  <SummaryRow
+                    label={`Subtotal (${totalItems} ${
+                      totalItems === 1 ? "item" : "items"
+                    })`}
+                    value={`₹${formatPrice(subtotal)}`}
+                  />
+
+                  <SummaryRow
+                    label="Delivery"
+                    value={`₹${formatPrice(deliveryCharge)}`}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-4 py-5">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#4c4037]">
+                      Total Amount
+                    </p>
+                    <p className="mt-0.5 text-[9px] text-[#97897d]">
+                      Inclusive of all charges
+                    </p>
+                  </div>
+
+                  <strong className="shrink-0 text-xl font-bold text-[#a71919] sm:text-2xl">
+                    ₹{formatPrice(totalAmount)}
+                  </strong>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handlePlaceOrder}
+                  className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#a71919] px-5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(167,25,25,0.18)] transition hover:bg-[#821313] active:scale-[0.99]"
+                >
+                  Place Order
+                  <span>→</span>
+                </button>
+
+                <p className="mt-4 text-center text-[10px] text-[#8b7d72]">
+                  🔒 Secure checkout
+                </p>
+              </div>
+            </aside>
+          </div>
         </div>
-      </div>
-    </main>
-  </PullToRefresh>
+      </main>
+    </PullToRefresh>
   );
 }
 

@@ -11,7 +11,6 @@ import {
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
-  ChevronDown,
   ChevronUp,
   CreditCard,
   Lock,
@@ -24,9 +23,7 @@ import {
   Wallet,
   X,
   ShoppingBag,
-  Truck,
   ArrowRight,
-  Clock,
 } from "lucide-react";
 
 import { useCustomerPrasadCart } from "@/hooks/temple/prasad/usePrasad";
