@@ -397,20 +397,20 @@ export default function CheckoutPage() {
 
   // Loading screen
 
-  if (apiCartLoading) {
-    return (
-      <main className={`${SHELL} px-4 py-8`}>
-        <div className="mx-auto max-w-[1320px] animate-pulse space-y-6">
-          <div className="h-24 rounded-3xl bg-[#eee3d2]" />
+  // if (apiCartLoading) {
+  //   return (
+  //     <main className={`${SHELL} px-4 py-8`}>
+  //       <div className="mx-auto max-w-[1320px] animate-pulse space-y-6">
+  //         <div className="h-24 rounded-3xl bg-[#eee3d2]" />
 
-          <div className="grid gap-6 lg:grid-cols-[1fr_390px]">
-            <div className="h-[550px] rounded-3xl bg-[#eee3d2]" />
-            <div className="h-[400px] rounded-3xl bg-[#eee3d2]" />
-          </div>
-        </div>
-      </main>
-    );
-  }
+  //         <div className="grid gap-6 lg:grid-cols-[1fr_390px]">
+  //           <div className="h-[550px] rounded-3xl bg-[#eee3d2]" />
+  //           <div className="h-[400px] rounded-3xl bg-[#eee3d2]" />
+  //         </div>
+  //       </div>
+  //     </main>
+  //   );
+  // }
 
   // Empty cart
 
@@ -455,30 +455,7 @@ export default function CheckoutPage() {
       >
         {/* HEADER */}
 
-        <header className="mb-7 flex flex-col justify-between gap-5 rounded-3xl border border-[#eadfce] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:p-7">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#fff1df] px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#a76a1c]">
-              <Sparkles size={14} />
-              Sacred Checkout
-            </div>
-
-            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-[#561010] sm:text-3xl">
-              Complete Your Prasadam Order
-            </h1>
-
-            <p className="mt-1 text-xs text-[#89796d] sm:text-sm">
-              A little devotion, delivered to your doorstep.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 text-[11px] font-bold">
-            <StepPill index="01" label="Address" active />
-            <span className="text-[#d8c7ae]">—</span>
-            <StepPill index="02" label="Payment" active />
-            <span className="text-[#d8c7ae]">—</span>
-            <StepPill index="03" label="Confirm" />
-          </div>
-        </header>
+       
 
         {/* MAIN GRID */}
 
@@ -741,7 +718,7 @@ export default function CheckoutPage() {
 
           {/* RIGHT ORDER SUMMARY */}
 
-          <aside className="fixed bottom-[calc(70px+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-[#e9ddcd] bg-white/95 shadow-[0_-8px_30px_rgba(50,30,10,0.1)] backdrop-blur-xl lg:sticky lg:top-8 lg:z-auto lg:flex lg:max-h-[calc(100dvh-64px)] lg:flex-col lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-white lg:shadow-[0_12px_40px_rgba(74,42,15,0.06)]">
+          <aside className="fixed bottom-[calc(70px+env(safe-area-inset-bottom))] left-0 right-0 z-40 border-t border-[#e9ddcd] bg-white/95 shadow-[0_-8px_30px_rgba(50,30,10,0.1)] backdrop-blur-xl lg:sticky lg:top-8 lg:z-auto lg:flex lg:max-h-[calc(100vh-100px)] lg:flex-col lg:overflow-hidden lg:rounded-3xl lg:border lg:bg-white lg:shadow-[0_12px_40px_rgba(74,42,15,0.06)]">
             {/* Mobile order strip */}
 
             <button
@@ -760,28 +737,26 @@ export default function CheckoutPage() {
               </span>
             </button>
 
-            <div className="mx-auto flex w-full max-w-[760px] items-center justify-between gap-4 px-4 py-3 lg:flex-1 lg:max-w-none lg:flex-col lg:items-stretch lg:justify-start lg:overflow-hidden lg:p-6">
+            <div className="mx-auto flex w-full max-w-[760px] items-center justify-between gap-4 px-4 py-3 lg:flex-1 lg:max-w-none lg:flex-col lg:items-stretch lg:justify-start lg:overflow-hidden lg:p-4">
               {/* Desktop title */}
-
               <div className="hidden items-center justify-between lg:flex">
                 <div>
-                  <h2 className="text-lg font-extrabold text-[#561010]">
+                  <h2 className="text-base font-extrabold text-[#561010]">
                     Order Summary
                   </h2>
 
-                  <p className="mt-1 text-[11px] text-[#978779]">
+                  <p className="mt-0.5 text-[10px] text-[#978779]">
                     Review your selected prasadam
                   </p>
                 </div>
 
-                <span className="rounded-full bg-[#fff1e0] px-3 py-1 text-xs font-bold text-[#a66b1d]">
+                <span className="rounded-full bg-[#fff1e0] px-2.5 py-1 text-[10px] font-bold text-[#a66b1d]">
                   {totalItems} Items
                 </span>
               </div>
 
               {/* Desktop products */}
-
-              <div className="hidden min-h-0 flex-1 overflow-y-auto border-y border-[#eee5d9] py-4 lg:block">
+              <div className="hidden min-h-0 flex-1 overflow-y-auto custom-scrollbar border-y border-[#eee5d9] py-2 lg:block">
                 <OrderItemsList
                   items={cartItems}
                   layout="list"
@@ -791,8 +766,7 @@ export default function CheckoutPage() {
               </div>
 
               {/* Desktop price details */}
-
-              <div className="hidden space-y-3 border-b border-[#eee5d9] py-5 lg:block">
+              <div className="hidden space-y-2 border-b border-[#eee5d9] py-3 lg:block">
                 <PriceRow
                   label="Subtotal"
                   value={`₹${formatPrice(subtotal)}`}
@@ -802,18 +776,15 @@ export default function CheckoutPage() {
                   label="Delivery Charges"
                   value={`₹${formatPrice(deliveryCharge)}`}
                 />
-
-                <PriceRow label="Items" value={`${totalItems}`} />
               </div>
 
               {/* Total */}
-
-              <div className="min-w-0 flex-1 lg:flex-none lg:py-5">
+              <div className="min-w-0 flex-1 lg:flex-none lg:py-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-[#958779] lg:text-xs lg:normal-case lg:tracking-normal">
                   Total Amount
                 </p>
 
-                <strong className="mt-1 block text-xl font-extrabold text-[#a71919] lg:text-3xl">
+                <strong className="mt-1 block text-xl font-extrabold text-[#a71919] lg:text-2xl">
                   ₹{formatPrice(totalAmount)}
                 </strong>
 
@@ -823,11 +794,10 @@ export default function CheckoutPage() {
               </div>
 
               {/* Place order */}
-
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#a71919] to-[#7c1010] px-5 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(167,25,25,0.2)] transition-all hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 lg:h-14 lg:w-full"
+                className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#a71919] to-[#7c1010] px-5 text-sm font-extrabold text-white shadow-[0_8px_20px_rgba(167,25,25,0.2)] transition-all hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 lg:h-11 lg:w-full"
               >
                 {isSubmitting ? (
                   <>
@@ -845,8 +815,8 @@ export default function CheckoutPage() {
                 )}
               </button>
 
-              <div className="hidden items-center justify-center gap-2 text-[10px] font-semibold text-[#817367] lg:flex">
-                <ShieldCheck size={16} className="text-green-600" />
+              <div className="hidden items-center justify-center gap-2 text-[9px] font-semibold text-[#817367] lg:flex">
+                <ShieldCheck size={14} className="text-green-600" />
                 Trusted Temple Dispatch
               </div>
             </div>
@@ -1183,6 +1153,7 @@ function OrderItemsList({
                   ₹{formatPrice(item.price)}
                 </p>
               </div>
+
               <QuantityControl
                 item={item}
                 onQuantityChange={onQuantityChange}
@@ -1203,35 +1174,29 @@ function OrderItemsList({
       {items.map((item) => (
         <div
           key={item.id}
-          className="flex items-center gap-3 py-4 first:pt-0 last:pb-0"
+          className="flex items-center gap-2 py-2 first:pt-0 last:pb-0"
         >
           <div className="relative">
             <ProductImage
               src={item.image}
               alt={item.name}
-              className="h-[68px] w-[68px]"
+              className="h-11 w-11 rounded-xl"
             />
-
-            {showBadge && (
-              <span className="absolute -right-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-[#a71919] px-1 text-[10px] font-extrabold text-white">
-                {item.quantity}
-              </span>
-            )}
           </div>
 
           <div className="min-w-0 flex-1">
-            <h3 className="line-clamp-2 text-xs font-extrabold leading-5 text-[#561010]">
+            <h3 className="line-clamp-1 text-[10px] font-extrabold leading-4 text-[#561010]">
               {item.name}
             </h3>
 
-            <p className="mt-1 text-[10px] text-[#8c7d70]">
+            <p className="mt-0.5 text-[9px] text-[#8c7d70]">
               {item.weight} · ₹{formatPrice(item.price)}
             </p>
 
             <QuantityControl item={item} onQuantityChange={onQuantityChange} />
           </div>
 
-          <strong className="shrink-0 text-xs font-extrabold text-[#561010]">
+          <strong className="shrink-0 text-[11px] font-extrabold text-[#561010]">
             ₹{formatPrice(item.price * item.quantity)}
           </strong>
         </div>
@@ -1252,18 +1217,18 @@ function QuantityControl({
   onQuantityChange?: (item: CheckoutDisplayItem, delta: number) => void;
 }) {
   return (
-    <div className="mt-2 inline-flex items-center gap-2 rounded-lg border border-[#e9ddce] bg-[#fffaf3] p-1">
+    <div className="mt-1 inline-flex items-center gap-1 rounded-lg border border-[#e9ddce] bg-[#fffaf3] p-0.5">
       <button
         type="button"
         disabled={!onQuantityChange || item.quantity <= 1}
         onClick={() => onQuantityChange?.(item, -1)}
         aria-label={`Decrease quantity of ${item.name}`}
-        className="grid h-6 w-6 place-items-center rounded-md text-[#a71919] transition hover:bg-[#f2e5d6] disabled:opacity-30"
+        className="grid h-5 w-5 place-items-center rounded-md text-[#a71919] transition hover:bg-[#f2e5d6] disabled:opacity-30"
       >
-        <Minus size={13} />
+        <Minus size={11} />
       </button>
 
-      <span className="min-w-4 text-center text-xs font-extrabold text-[#4a382b]">
+      <span className="min-w-3 text-center text-[10px] font-extrabold text-[#4a382b]">
         {item.quantity}
       </span>
 
@@ -1272,14 +1237,13 @@ function QuantityControl({
         disabled={!onQuantityChange}
         onClick={() => onQuantityChange?.(item, 1)}
         aria-label={`Increase quantity of ${item.name}`}
-        className="grid h-6 w-6 place-items-center rounded-md text-[#a71919] transition hover:bg-[#f2e5d6] disabled:opacity-30"
+        className="grid h-5 w-5 place-items-center rounded-md text-[#a71919] transition hover:bg-[#f2e5d6] disabled:opacity-30"
       >
-        <Plus size={13} />
+        <Plus size={11} />
       </button>
     </div>
   );
 }
-
 // --------------------------------------------------
 // PRICE ROW
 // --------------------------------------------------
