@@ -115,11 +115,11 @@ export default function LiveDarshan() {
       if (result.stream) {
         setDetectedStream(result.stream);
         setStatus("live");
-        return;
+      } else {
+        setDetectedStream(null);
+        setStatus("offline");
       }
 
-      setDetectedStream(null);
-      setStatus("offline");
       setIsLoadingCompleted(true);
 
       try {
@@ -245,18 +245,18 @@ export default function LiveDarshan() {
               {/* YOUTUBE PLAYER OR FALLBACK */}
 
               <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-[#2a1810] via-[#3c1d14] to-[#1e120c]">
-                {status === "live" && detectedStream ? (
+                {selectedCompletedStream ? (
                   <iframe
-                    src={detectedStream.embedUrl}
-                    title={detectedStream.title}
+                    src={selectedCompletedStream.embedUrl}
+                    title={selectedCompletedStream.title}
                     className="h-full w-full border-0"
                     allow="autoplay; encrypted-media; picture-in-picture"
                     allowFullScreen
                   />
-                ) : selectedCompletedStream ? (
+                ) : status === "live" && detectedStream ? (
                   <iframe
-                    src={selectedCompletedStream.embedUrl}
-                    title={selectedCompletedStream.title}
+                    src={detectedStream.embedUrl}
+                    title={detectedStream.title}
                     className="h-full w-full border-0"
                     allow="autoplay; encrypted-media; picture-in-picture"
                     allowFullScreen
@@ -334,35 +334,45 @@ export default function LiveDarshan() {
                       </p>
                     )}
                   </div>
-                  <a
-                    href={
-                      (status === "live"
-                        ? detectedStream
-                        : selectedCompletedStream
-                      )?.watchUrl
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#a71919] hover:underline"
-                  >
-                    Watch on YouTube
-                    <ExternalLink size={12} />
-                  </a>
+                  <div className="flex shrink-0 items-center gap-3">
+                    {status === "live" && selectedCompletedStream && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCompletedStream(null)}
+                        className="rounded-full bg-[#a71919] px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-[#8f1515]"
+                      >
+                        Back to Live
+                      </button>
+                    )}
+                    <a
+                      href={
+                        (selectedCompletedStream || detectedStream)?.watchUrl
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#a71919] hover:underline"
+                    >
+                      Watch on YouTube
+                      <ExternalLink size={12} />
+                    </a>
+                  </div>
                 </div>
               ) : null}
             </section>
 
-            {/* PREVIOUS LIVE STREAMS (OFFLINE FALLBACK) */}
+            {/* PREVIOUS LIVE STREAMS */}
 
-            {status === "offline" && (
+            {(status === "live" || status === "offline") && (
               <section className="mt-4 rounded-[14px] border border-[#eadbc5] bg-[#fffdf8] p-4 shadow-[0_5px_18px_rgba(70,40,10,0.06)] sm:rounded-2xl sm:p-5">
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-[#641010] sm:text-base">
                     Previous Live Streams
                   </h2>
-                  <span className="rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[11px] font-semibold text-[#b45309]">
-                    Currently Offline
-                  </span>
+                  {status === "offline" && (
+                    <span className="rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[11px] font-semibold text-[#b45309]">
+                      Currently Offline
+                    </span>
+                  )}
                 </div>
 
                 {isLoadingCompleted ? (
