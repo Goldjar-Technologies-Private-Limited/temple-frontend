@@ -19,7 +19,6 @@ import {
   Package,
   Plus,
   ShieldCheck,
-  Sparkles,
   Wallet,
   X,
   ShoppingBag,
@@ -54,10 +53,6 @@ interface ServerOrderResponse {
   paymentSessionId?: string | null;
 }
 
-function getErrorMessage(error: unknown, fallback: string) {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
 function normalizePhone(value?: string) {
   return value ? value.replace(/\D/g, "").slice(-10) : "";
 }
@@ -77,17 +72,13 @@ const INPUT =
 export default function CheckoutPage() {
   const router = useRouter();
 
-  const {
-    cart: apiCart,
-    isLoading: apiCartLoading,
-    clearCart,
-    updateQuantity,
-  } = useCustomerPrasadCart() as ReturnType<typeof useCustomerPrasadCart> & {
-    updateQuantity?: (
-      cartItemId: string | number,
-      quantity: number,
-    ) => Promise<void> | void;
-  };
+  const { cart: apiCart, updateQuantity } =
+    useCustomerPrasadCart() as ReturnType<typeof useCustomerPrasadCart> & {
+      updateQuantity?: (
+        cartItemId: string | number,
+        quantity: number,
+      ) => Promise<void> | void;
+    };
 
   const {
     addresses: savedAddresses,
@@ -454,8 +445,6 @@ export default function CheckoutPage() {
         className="mx-auto max-w-[1380px] px-3.5 py-6 sm:px-6 lg:px-8 lg:py-9"
       >
         {/* HEADER */}
-
-       
 
         {/* MAIN GRID */}
 
@@ -920,31 +909,6 @@ export default function CheckoutPage() {
 }
 
 // --------------------------------------------------
-// STEP PILL
-// --------------------------------------------------
-
-function StepPill({
-  index,
-  label,
-  active = false,
-}: {
-  index: string;
-  label: string;
-  active?: boolean;
-}) {
-  return (
-    <span
-      className={`flex items-center gap-1.5 rounded-full px-3 py-2 ${
-        active ? "bg-[#561010] text-white" : "bg-[#f5eee4] text-[#958779]"
-      }`}
-    >
-      <span className="text-[10px]">{index}</span>
-      <span>{label}</span>
-    </span>
-  );
-}
-
-// --------------------------------------------------
 // SECTION HEADING
 // --------------------------------------------------
 
@@ -1118,7 +1082,6 @@ function ProductImage({
 
 function OrderItemsList({
   items,
-  showBadge = false,
   layout = "list",
   onQuantityChange,
 }: {
